@@ -17,12 +17,18 @@
         <img src="icon.png" alt="VIBE Logo" class="app-logo">
         <div class="sidebar-title-group">
           <h2>VIBE</h2>
-          <span class="sidebar-tagline">BDIX &amp; Cloud</span>
+          <span class="sidebar-tagline">BDIX · MEDIA · CLOUD</span>
         </div>
       </div>
       <nav class="nav-menu">
         <button class="nav-tab active" data-tab="remotes" id="tab-remotes">
           <span class="nav-tab-icon">🖥️</span> Dashboard
+        </button>
+        <button class="nav-tab" data-tab="movies" id="tab-movies">
+          <span class="nav-tab-icon">🎬</span> Movies &amp; Series
+        </button>
+        <button class="nav-tab" data-tab="games" id="tab-games">
+          <span class="nav-tab-icon">🎮</span> Games
         </button>
         <button class="nav-tab" data-tab="guide" id="tab-guide">
           <span class="nav-tab-icon">📖</span> Guide
@@ -37,8 +43,11 @@
           <span class="nav-tab-icon">ℹ️</span> About
         </button>
       </nav>
-      <div class="version-info" id="rclone-version-badge">
-        Rclone: Checking...
+      <div class="sidebar-footer-meta">
+        <div class="disk-space-info" id="sidebar-disk-space">Free: -- GB</div>
+        <div class="version-info" id="rclone-version-badge">
+          Rclone: Checking...
+        </div>
       </div>
     </aside>
 
@@ -78,10 +87,6 @@
           </div>
         </div>
 
-        <div class="always-mount-warning landing-always-mount-warning" id="dashboard-always-mount-warning">
-          <strong>Warning (Always Mount):</strong> Auto-mounting remotes at startup or wake can slow startup, use background RAM, and keep WinFsp handles open. If a remote is unreachable (different network/VPN, ISP/BDIX down, sleeping PC, or cloud outage), mounting may keep retrying and Windows Explorer/File Explorer can become slow or hang. Use per-remote <em>Always Mount</em> only for drives you actually need.
-        </div>
-
         <!-- Dashboard Search, Filters & Quick Actions Toolbar -->
         <div class="dashboard-toolbar">
           <div class="dashboard-search-wrap">
@@ -101,6 +106,148 @@
         <div class="remotes-dashboard scrollable" id="remotes-list-container">
           <!-- Dynamically populated remote cards -->
           <div class="loading-state">Loading remotes...</div>
+        </div>
+      </section>
+
+      <!-- Steam x Netflix: Movies & Series Hub -->
+      <section class="tab-content hub-tab-section" id="content-movies">
+        <div class="hub-topbar">
+          <div class="hub-search-box">
+            <input type="text" id="movies-search-input" placeholder="Search movies, series, year, 1080p...">
+            <span class="hub-kbd">Ctrl+K</span>
+          </div>
+          <div class="hub-topbar-title">Movies &amp; Series</div>
+          <div class="hub-count-badge" id="movies-count-badge">0 titles</div>
+        </div>
+
+        <div class="hub-source-pills scrollable-x" id="movies-source-pills"></div>
+        <div class="hub-subgroups-bar" id="movies-subgroups-bar" style="display: none;"></div>
+
+        <div class="hub-split-body">
+          <div class="hub-stage scrollable" id="movies-stage">
+            <div class="hub-hero-banner" id="movies-hero-banner" style="display: none;">
+              <div class="hub-hero-backdrop" id="movies-hero-backdrop"></div>
+              <div class="hub-hero-content">
+                <span class="hub-hero-tag">FEATURED STREAM</span>
+                <h2 id="movies-hero-title">Select a Source</h2>
+                <p id="movies-hero-meta">Direct BDIX streaming in VLC / MPV with zero mount wait.</p>
+                <div class="hub-hero-actions">
+                  <button type="button" class="btn btn-netflix-cta" id="btn-movies-hero-play">▶ Stream Now</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="poster-grid-2x3" id="movies-poster-grid">
+              <div class="loading-state">Loading Movies &amp; Series from your FTP servers...</div>
+            </div>
+          </div>
+
+          <aside class="inspector-drawer scrollable" id="movies-inspector">
+            <div class="inspector-label">SELECTED</div>
+            <div class="inspector-empty" id="movies-inspector-empty">
+              <div class="inspector-empty-icon">🎬</div>
+              <p>Click any movie or series poster to inspect episodes, stream directly in VLC/MPV, or download.</p>
+            </div>
+            <div class="inspector-detail" id="movies-inspector-detail" style="display: none;">
+              <div class="inspector-head">
+                <div class="inspector-thumb" id="movies-selected-thumb">🎬</div>
+                <div class="inspector-meta">
+                  <h3 id="movies-selected-title">Title</h3>
+                  <div class="inspector-tags" id="movies-selected-tags"></div>
+                  <div class="inspector-size" id="movies-selected-size"></div>
+                </div>
+              </div>
+
+              <div class="inspector-files-section" id="movies-files-section" style="display: none;">
+                <label class="inspector-sub-label">FILES / EPISODES</label>
+                <select id="movies-file-select" class="styled-select"></select>
+              </div>
+
+              <button type="button" class="btn btn-netflix-cta inspector-full-btn" id="btn-movies-stream-now">▶ Stream in VLC / MPV</button>
+
+              <div class="inspector-save-box">
+                <label class="inspector-sub-label">SAVE TO</label>
+                <input type="text" id="movies-save-path" placeholder="C:\Users\...\Downloads\VIBE">
+                <button type="button" class="btn btn-secondary inspector-full-btn" id="btn-movies-change-folder">Change folder...</button>
+                <button type="button" class="btn btn-teal-cta inspector-full-btn" id="btn-movies-download">⬇ Download to PC</button>
+              </div>
+
+              <div class="hub-progress-wrap">
+                <div class="hub-progress-track"><div class="hub-progress-fill" id="movies-progress-fill"></div></div>
+                <div class="hub-progress-status" id="movies-progress-status">Ready</div>
+              </div>
+
+              <div class="inspector-footer-btns">
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-movies-cancel-dl" disabled>Cancel</button>
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-movies-open-dl" disabled>Open folder</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Steam x Netflix: Games Hub -->
+      <section class="tab-content hub-tab-section" id="content-games">
+        <div class="hub-topbar">
+          <div class="hub-search-box">
+            <input type="text" id="games-search-input" placeholder="Search PC, Console & Android games...">
+            <span class="hub-kbd">Ctrl+K</span>
+          </div>
+          <div class="hub-topbar-title">Games &amp; Software</div>
+          <div class="hub-count-badge" id="games-count-badge">0 games</div>
+        </div>
+
+        <div class="hub-source-pills scrollable-x" id="games-source-pills"></div>
+        <div class="hub-subgroups-bar" id="games-subgroups-bar" style="display: none;"></div>
+
+        <div class="hub-split-body">
+          <div class="hub-stage scrollable" id="games-stage">
+            <div class="poster-grid-2x3" id="games-poster-grid">
+              <div class="loading-state">Loading Games from your FTP servers...</div>
+            </div>
+          </div>
+
+          <aside class="inspector-drawer scrollable" id="games-inspector">
+            <div class="inspector-label">SELECTED</div>
+            <div class="inspector-empty" id="games-inspector-empty">
+              <div class="inspector-empty-icon">🎮</div>
+              <p>Select any game to see its size, multi-part RAR archive details, and one-click Download &amp; Unpack.</p>
+            </div>
+            <div class="inspector-detail" id="games-inspector-detail" style="display: none;">
+              <div class="inspector-head">
+                <div class="inspector-thumb" id="games-selected-thumb">🎮</div>
+                <div class="inspector-meta">
+                  <h3 id="games-selected-title">Game Title</h3>
+                  <div class="inspector-tags" id="games-selected-tags"></div>
+                  <div class="inspector-size" id="games-selected-size"></div>
+                </div>
+              </div>
+
+              <div class="inspector-desc" id="games-selected-desc">Multi-stream BDIX download with automatic 7-Zip / WinRAR unpacking.</div>
+
+              <div class="inspector-save-box">
+                <label class="inspector-sub-label">SAVE TO</label>
+                <input type="text" id="games-save-path" placeholder="D:\Games">
+                <button type="button" class="btn btn-secondary inspector-full-btn" id="btn-games-change-folder">Change folder...</button>
+                <label class="ftp-offline-toggle" style="margin: 4px 0;">
+                  <input type="checkbox" id="chk-games-delete-rars">
+                  <span>Delete archive parts after unpack</span>
+                </label>
+                <button type="button" class="btn btn-teal-cta inspector-full-btn" id="btn-games-download-unpack">Download &amp; Unpack</button>
+              </div>
+
+              <div class="hub-progress-wrap">
+                <div class="hub-progress-track"><div class="hub-progress-fill" id="games-progress-fill"></div></div>
+                <div class="hub-progress-status" id="games-progress-status">Ready</div>
+              </div>
+
+              <div class="inspector-footer-btns">
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-cancel-dl" disabled>Cancel</button>
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-open-dl" disabled>Open folder</button>
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-run-setup" disabled style="grid-column: span 2;">Run setup</button>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -300,16 +447,12 @@
                 <input type="checkbox" id="prefkey017-always-mount">
                 <span class="slider"></span>
               </label>
-              <span class="hint">On startup (and after sleep/wake), mount every configured remote automatically. Use with caution (see warning below).</span>
+              <span class="hint">On startup (and after sleep/wake), mount every configured remote automatically. When enabled, a reminder appears after the app starts.</span>
             </div>
             <div class="setting-col">
               <!-- spacer -->
             </div>
           </div>
-          <div class="always-mount-warning" id="always-mount-warning">
-            <strong>Warning (Always Mount):</strong> Mounting every remote at startup/wake can slow boot, use extra RAM/CPU, and make File Explorer sluggish. Unreachable remotes (BDIX/ISP servers on another network/VPN, sleeping PCs, or offline cloud drives) may keep retrying and cause mount errors or long hangs. Prefer per-remote <em>Always Mount</em>/auto-mount for only the drives you actually need.
-          </div>
-
           <div class="setting-row">
             <div class="setting-col">
               <label class="switch-label">
@@ -627,9 +770,18 @@
 
       <!-- Custom URL Quick Probe & Category Filter -->
       <div class="ftp-custom-probe">
-        <input type="text" id="ftp-category-search" placeholder="Filter categories (e.g. 1080p, Hindi, Anime, Series)..." style="max-width: 280px;">
-        <input type="text" id="ftp-custom-url-input" placeholder="Or paste custom FTP URL (e.g. http://172.16.50.4/)">
+        <input type="text" id="ftp-category-search" placeholder="Filter categories (e.g. 1080p, Games, Hindi, Software)..." style="max-width: 280px;">
+        <input type="text" id="ftp-custom-url-input" placeholder="Or paste custom FTP URL (e.g. http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/)">
         <button class="btn btn-secondary" id="btn-ftp-probe-custom">Probe URL</button>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="ftp-category-tabs" id="ftp-category-tabs">
+        <button type="button" class="filter-pill active" data-cat="all">All</button>
+        <button type="button" class="filter-pill" data-cat="movies">🎬 Movies</button>
+        <button type="button" class="filter-pill" data-cat="series">📺 Series &amp; Shows</button>
+        <button type="button" class="filter-pill" data-cat="games">🎮 Games</button>
+        <button type="button" class="filter-pill" data-cat="software">💻 Software &amp; Docs</button>
       </div>
 
       <!-- Scan Summary & Batch Actions -->
@@ -659,23 +811,35 @@
     </div>
   </div>
 
-  <!-- Full-Window In-App Video Picker / Media Browser Modal -->
+  <!-- Full-Window In-App Visual Media, Games & Files Browser Modal -->
   <div class="wizard-modal" id="media-browser-modal" style="display: none;">
     <div class="wizard-content media-browser-content">
       <div class="wizard-header">
         <div>
-          <h2 id="media-browser-title">▶ Choose a Video to Play</h2>
+          <h2 id="media-browser-title">▶ Browse, Play &amp; Download</h2>
           <span class="wizard-step-indicator" id="media-browser-path">/</span>
+        </div>
+        <div class="media-header-actions">
+          <button type="button" class="btn btn-secondary btn-compact" id="btn-media-view-toggle" title="Switch between Visual Poster Grid and List view">☰ List</button>
+          <button type="button" class="btn btn-primary btn-compact" id="btn-media-download-folder" title="Download this entire folder (4-stream BDIX speed, resumable)">⬇ Download Folder</button>
         </div>
       </div>
 
       <div class="media-browser-toolbar">
         <button type="button" class="btn btn-secondary btn-compact" id="btn-media-up" disabled>⬆ Up</button>
-        <input type="text" id="media-browser-search" placeholder="Search movies, episodes, or folders...">
+        <input type="text" id="media-browser-search" placeholder="Search movies, series, games, or documents...">
         <button type="button" class="btn btn-secondary btn-compact" id="btn-media-refresh">Refresh</button>
       </div>
 
-      <div class="media-browser-list scrollable" id="media-browser-list">
+      <div class="media-rar-banner" id="media-rar-banner" style="display: none;">
+        <span>🎮 <strong>Multi-part RAR Game detected:</strong> Use <strong>⬇ Download Folder</strong> for resumable 4-stream download, or click <strong>📦 Extract</strong> on <code>.part1.rar</code> to extract directly to your PC.</span>
+      </div>
+
+      <div class="media-download-progress" id="media-download-progress" style="display: none;">
+        <span id="media-download-progress-text">Downloading...</span>
+      </div>
+
+      <div class="media-browser-list grid-view scrollable" id="media-browser-list">
         <div class="loading-state">Loading files...</div>
       </div>
 

@@ -143,6 +143,27 @@ function showNotification(title, body, onClick = null) {
   notification.show();
 }
 
+// Surface the Always-Mount trade-off as a one-time startup notification
+// (replaces the old permanent warning banner on the Dashboard)
+function notifyAlwaysMountActive() {
+  setTimeout(() => {
+    try {
+      const alwaysMount = !!rclone.getSetting(PrefsFields.PREFKEY_ALWAYS_MOUNT);
+      let autoMountCount = 0;
+      try {
+        const opts = JSON.parse(rclone.getSetting(PrefsFields.HIDDENKEY_PROFILE_OPTIONS) || '{}');
+        autoMountCount = Object.values(opts).filter(o => o && o.autoMount).length;
+      } catch (e) {}
+      if (alwaysMount || autoMountCount > 0) {
+        showNotification(
+          'Always Mount is active',
+          'Auto-mounted drives keep WinFsp handles open and can slow File Explorer if a server is unreachable (VPN/ISP down). Keep Always Mount only for the drives you actually need.'
+        );
+      }
+    } catch (e) {}
+  }, 9000);
+}
+
 // Profile status change callback
 function handleProfileStatusChange(profile, status, message) {
   if (message) {
@@ -317,10 +338,10 @@ function openSettingsWindow() {
   }
 
   settingsWindow = new BrowserWindow({
-    width: 980,
-    height: 720,
-    minWidth: 780,
-    minHeight: 580,
+    width: 1240,
+    height: 780,
+    minWidth: 960,
+    minHeight: 620,
     title: 'VIBE — VIBE Integrates BDIX Effortlessly',
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
@@ -395,6 +416,140 @@ ipcMain.handle('open-base-mount-folder', () => {
 
 ipcMain.handle('list-mount-dir', (event, { profile, relPath }) => {
   return rclone.listMountedDirectory(profile, relPath || '');
+});
+
+ipcMain.handle('download-remote-path', async (event, { profile, relPath, destFolder }) => {
+  return rclone.downloadRemotePath(profile, relPath || '', destFolder, (line) => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.webContents.send('download-progress', { profile, relPath, line });
+    }
+  });
+});
+
+ipcMain.handle('extract-archive', async (event, { profile, relPath, destFolder }) => {
+  return rclone.extractArchiveToLocal(profile, relPath || '', destFolder);
+});
+
+// --- Steam x Netflix Media & Games Hub IPC Handlers ---
+ipcMain.handle('get-catalog-sources', (event, hubType) => {
+  return rclone.getCatalogSources(hubType);
+});
+
+ipcMain.handle('browse-catalog-source', async (event, { url, options }) => {
+  if (process.argv.includes('--run-tests') || process.argv.includes('--capture-docs')) {
+    const isGames = String(url || '').toLowerCase().includes('game') || String(url || '').toLowerCase().includes('ftp-5');
+    if (isGames) {
+      return {
+        success: true,
+        url,
+        skipSsl: false,
+        subGroups: [],
+        items: [
+          { name: 'Elden Ring Shadow of the Erdtree (2024) [PC]', cleanTitle: 'Elden Ring Shadow of the Erdtree', year: '2024', quality: 'PC Repack', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Elden%20Ring/', isDir: true, sizeText: '64.2 GB' },
+          { name: 'Cyberpunk 2077 Ultimate Edition (2023) [PC]', cleanTitle: 'Cyberpunk 2077 Ultimate Edition', year: '2023', quality: 'PC GOG', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Cyberpunk%202077/', isDir: true, sizeText: '78.5 GB' },
+          { name: 'The Witcher 3 Wild Hunt Complete (2022) [PC]', cleanTitle: 'The Witcher 3 Wild Hunt Complete', year: '2022', quality: 'PC Repack', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Witcher%203/', isDir: true, sizeText: '45.1 GB' },
+          { name: 'Grand Theft Auto V Enhanced (2025) [PC]', cleanTitle: 'Grand Theft Auto V Enhanced', year: '2025', quality: 'PC ISO', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/GTA%20V/', isDir: true, sizeText: '92.4 GB' }
+        ]
+      };
+    }
+    return {
+      success: true,
+      url,
+      skipSsl: false,
+      subGroups: [{ name: '(2026)', url }, { name: '(2025)', url }, { name: '(1995)', url }],
+      items: [
+        { name: 'A Walk in the Clouds (1995) 720p', cleanTitle: 'A Walk in the Clouds', year: '1995', quality: '720p BluRay', url: 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/%281995%29/A%20Walk%20in%20the%20Clouds%20%281995%29%20720p/', isDir: true, sizeText: '891.5 MB' },
+        { name: 'Interstellar (2014) 1080p BluRay', cleanTitle: 'Interstellar', year: '2014', quality: '1080p BluRay', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Interstellar/', isDir: true, sizeText: '2.8 GB' },
+        { name: 'Inception (2010) 1080p BluRay', cleanTitle: 'Inception', year: '2010', quality: '1080p BluRay', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Inception/', isDir: true, sizeText: '2.4 GB' },
+        { name: 'Dune Part Two (2024) 1080p WEB-DL', cleanTitle: 'Dune Part Two', year: '2024', quality: '1080p WEB-DL', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Dune%20Part%20Two/', isDir: true, sizeText: '3.1 GB' }
+      ]
+    };
+  }
+  return rclone.browseCatalogSource(url, options || {});
+});
+
+ipcMain.handle('inspect-catalog-folder', async (event, folderUrl) => {
+  if (process.argv.includes('--run-tests') || process.argv.includes('--capture-docs')) {
+    const isWalk = String(folderUrl || '').includes('Walk');
+    const isGame = String(folderUrl || '').toLowerCase().includes('pc%20games');
+    if (isGame) {
+      return {
+        success: true,
+        url: folderUrl,
+        skipSsl: false,
+        posterUrl: null,
+        videos: [],
+        archives: [
+          { name: 'Game.part1.rar', url: folderUrl + 'Game.part1.rar', sizeText: '4.0 GB' },
+          { name: 'Game.part2.rar', url: folderUrl + 'Game.part2.rar', sizeText: '4.0 GB' }
+        ],
+        subFolders: [],
+        otherFiles: [],
+        primarySize: '64.2 GB',
+        primaryQuality: 'PC Repack',
+        hasMultiPartRar: true
+      };
+    }
+    return {
+      success: true,
+      url: folderUrl,
+      skipSsl: false,
+      posterUrl: isWalk ? 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/%281995%29/A%20Walk%20in%20the%20Clouds%20%281995%29%20720p/a_AL_.jpg' : null,
+      videos: [
+        {
+          name: isWalk ? 'A.Walk.in.the.Clouds.1995.720p.BluRay.x264.850MB-Pahe.in.mkv' : 'Movie.1080p.BluRay.mkv',
+          url: folderUrl + (isWalk ? 'A.Walk.in.the.Clouds.1995.720p.BluRay.x264.850MB-Pahe.in.mkv' : 'Movie.1080p.BluRay.mkv'),
+          sizeText: isWalk ? '891.5 MB' : '2.8 GB',
+          cleanTitle: isWalk ? 'A Walk in the Clouds' : 'Feature Film',
+          quality: isWalk ? '720p BluRay' : '1080p BluRay'
+        }
+      ],
+      archives: [],
+      subFolders: [],
+      otherFiles: [],
+      primarySize: isWalk ? '891.5 MB' : '2.8 GB',
+      primaryQuality: isWalk ? '720p BluRay' : '1080p BluRay',
+      hasMultiPartRar: false
+    };
+  }
+  return rclone.inspectCatalogFolder(folderUrl);
+});
+
+ipcMain.handle('stream-direct-url', async (event, { url, skipSsl }) => {
+  const res = rclone.streamUrlInMediaPlayer(url, !!skipSsl);
+  if (!res.success && res.fallbackUrl) {
+    shell.openExternal(res.fallbackUrl);
+    return { success: true, player: 'Browser' };
+  }
+  return res;
+});
+
+ipcMain.handle('start-hub-download', async (event, payload) => {
+  return rclone.startHttpDownloadAndUnpack(payload, (progress) => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.webContents.send('hub-download-progress', progress);
+    }
+  });
+});
+
+ipcMain.handle('cancel-hub-download', () => {
+  return rclone.cancelActiveDownloadTask();
+});
+
+ipcMain.handle('open-local-path', (event, targetPath) => {
+  if (targetPath && fs.existsSync(targetPath)) {
+    shell.openPath(targetPath);
+    return { success: true };
+  }
+  return { success: false, error: 'Path does not exist.' };
+});
+
+ipcMain.handle('run-downloaded-setup', (event, localFolder) => {
+  return rclone.runDownloadedSetup(localFolder);
+});
+
+ipcMain.handle('get-free-disk-space', (event, targetDir) => {
+  return rclone.getFreeDiskSpace(targetDir || rclone.getSetting(PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH));
 });
 
 ipcMain.handle('open-in-media-player', async (event, payload) => {
@@ -811,6 +966,19 @@ ipcMain.handle('probe-custom-ftp', async (event, url) => {
 });
 
 
+// Allow self-signed/expired HTTPS BDIX poster images (e.g. ftpbd.net) in renderer <img>
+app.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
+  try {
+    const host = new URL(url).hostname;
+    if (host.endsWith('ftpbd.net') || host.endsWith('circleftp.net') || host.endsWith('discoveryftp.net') || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(host)) {
+      event.preventDefault();
+      callback(true);
+      return;
+    }
+  } catch (e) {}
+  callback(false);
+});
+
 // App lifecycle
 app.whenReady().then(async () => {
   if (process.argv.includes('--run-tests')) {
@@ -838,6 +1006,7 @@ app.whenReady().then(async () => {
   checkWinFsp();
   await rebuildTrayMenu();
   restoreProfilesState(5000);
+  notifyAlwaysMountActive();
 
   // Auto-reconnect mounts after Windows sleep/wake
   powerMonitor.on('resume', () => {
@@ -1262,6 +1431,33 @@ async function runTests() {
           await delay(400);
           if (footer && window.getComputedStyle(footer).display === 'none') {
             throw new Error('Settings footer should be visible on Settings tab');
+          }
+
+          // --- Steam x Netflix Movies & Series + Games Hub Integration Tests ---
+          click('tab-movies');
+          await delay(1000);
+          const movieCards = document.querySelectorAll('#movies-poster-grid .poster-card-v2');
+          if (movieCards.length < 2) {
+            throw new Error('Movies & Series hub did not render poster cards');
+          }
+          movieCards[0].click();
+          await delay(600);
+          const movieSelTitle = document.getElementById('movies-selected-title')?.innerText || '';
+          if (!movieSelTitle.includes('Walk in the Clouds')) {
+            throw new Error('Movies right inspector did not populate selected movie: ' + movieSelTitle);
+          }
+
+          click('tab-games');
+          await delay(1000);
+          const gameCards = document.querySelectorAll('#games-poster-grid .poster-card-v2');
+          if (gameCards.length < 2) {
+            throw new Error('Games hub did not render game poster cards');
+          }
+          gameCards[0].click();
+          await delay(600);
+          const gameSelTitle = document.getElementById('games-selected-title')?.innerText || '';
+          if (!gameSelTitle.includes('Elden Ring')) {
+            throw new Error('Games right inspector did not populate selected game: ' + gameSelTitle);
           }
           
           return 'SUCCESS';

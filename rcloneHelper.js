@@ -9,49 +9,75 @@ const Store = require('electron-store').default;
 
 // Built-in categorized catalog of popular BDIX / HTTP-FTP servers for One-Click FTP
 const BDIX_FTP_CATALOG = [
-  // Sam Online / DhakaFlix (Direct Categories)
-  { id: 'sam-english-movies', name: 'English Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/' },
-  { id: 'sam-english-1080p', name: 'English Movies (1080p)', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/' },
-  { id: 'sam-imdb-top250', name: 'IMDb Top-250 Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/IMDb%20Top-250%20Movies/' },
-  { id: 'sam-hindi-movies', name: 'Hindi Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/Hindi%20Movies/' },
-  { id: 'sam-south-dubbed', name: 'South-Movie Hindi Dubbed', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/Hindi%20Dubbed/' },
-  { id: 'sam-south-movies', name: 'South Indian Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/South%20Movies/' },
-  { id: 'sam-foreign-movies', name: 'Foreign Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.7/DHAKA-FLIX-7/Foreign%20Language%20Movies/' },
-  { id: 'sam-kolkata-bangla', name: 'Kolkata Bangla Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/' },
-  { id: 'sam-satyajit-ray', name: 'Satyajit Ray Films', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/Satyajit%20Ray%20Films/' },
-  { id: 'sam-tv-web-series', name: 'TV & WEB Series', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.12/DHAKA-FLIX-12/TV-WEB-Series/' },
-  { id: 'sam-korean-series', name: 'Korean TV & WEB Series', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/KOREAN%20TV%20%26%20WEB%20Series/' },
-  { id: 'sam-cartoon-anime', name: 'Cartoon & Anime TV Series', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.10/DHAKA-FLIX-10/Anime%20%26%20Cartoon%20TV%20Series/' },
-  { id: 'sam-animation-movies', name: 'Animation Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies/' },
-  { id: 'sam-animation-1080p', name: 'Animation Movies (1080p)', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies%20%281080p%29/' },
-  { id: 'sam-3d-movies', name: '3D Movies', group: 'Sam Online (DhakaFlix)', url: 'http://172.16.50.7/DHAKA-FLIX-7/3D%20Movies/' },
+  // Sam Online / DhakaFlix — Movies
+  { id: 'sam-english-movies', name: 'English Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/' },
+  { id: 'sam-english-1080p', name: 'English Movies (1080p)', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/' },
+  { id: 'sam-imdb-top250', name: 'IMDb Top-250 Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/IMDb%20Top-250%20Movies/' },
+  { id: 'sam-hindi-movies', name: 'Hindi Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Hindi%20Movies/' },
+  { id: 'sam-south-dubbed', name: 'South-Movie Hindi Dubbed', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/Hindi%20Dubbed/' },
+  { id: 'sam-south-movies', name: 'South Indian Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/South%20Movies/' },
+  { id: 'sam-foreign-movies', name: 'Foreign Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Foreign%20Language%20Movies/' },
+  { id: 'sam-kolkata-bangla', name: 'Kolkata Bangla Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/' },
+  { id: 'sam-satyajit-ray', name: 'Satyajit Ray Films', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/Satyajit%20Ray%20Films/' },
+  { id: 'sam-animation-movies', name: 'Animation Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies/' },
+  { id: 'sam-animation-1080p', name: 'Animation Movies (1080p)', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies%20%281080p%29/' },
+  { id: 'sam-3d-movies', name: '3D Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/3D%20Movies/' },
+
+  // Sam Online / DhakaFlix — Series, Shows & Documentaries
+  { id: 'sam-tv-web-series', name: 'TV & WEB Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.12/DHAKA-FLIX-12/TV-WEB-Series/' },
+  { id: 'sam-korean-series', name: 'Korean TV & WEB Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.14/DHAKA-FLIX-14/KOREAN%20TV%20%26%20WEB%20Series/' },
+  { id: 'sam-cartoon-anime', name: 'Cartoon & Anime TV Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Anime%20%26%20Cartoon%20TV%20Series/' },
+  { id: 'sam-documentary', name: 'Documentary', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Documentary/' },
+  { id: 'sam-wwe-aew', name: 'WWE & AEW Wrestling', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/WWE%20%26%20AEW%20Wrestling/' },
+  { id: 'sam-awards-shows', name: 'Awards & TV Shows', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Awards%20%26%20TV%20Shows/' },
+
+  // Sam Online / DhakaFlix — Games
+  { id: 'sam-pc-games', name: 'Computer Games (PC)', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/' },
+  { id: 'sam-android-games', name: 'Android Games', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/Android%20Games/' },
+  { id: 'sam-console-games', name: 'Console Games', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/Console%20Games/' },
+
+  // Sam Online / DhakaFlix — Software & Tutorials
+  { id: 'sam-software', name: 'Software', group: 'Sam Online (DhakaFlix)', category: 'software', url: 'http://172.16.50.8/DHAKA-FLIX-8/Software/' },
+  { id: 'sam-tutorials', name: 'Tutorial & Training', group: 'Sam Online (DhakaFlix)', category: 'software', url: 'http://172.16.50.10/DHAKA-FLIX-10/Tutorial/' },
 
   // FTPBD (Business Network)
-  { id: 'ftpbd-tv-series', name: 'English & Foreign TV Series', group: 'FTPBD', url: 'https://server4.ftpbd.net/FTP-4/English-Foreign-TV-Series/' },
-  { id: 'ftpbd-ftp4', name: 'FTP-4 (All Series)', group: 'FTPBD', url: 'https://server4.ftpbd.net/FTP-4/' },
-  { id: 'ftpbd-ftp2', name: 'FTP-2 (English & Foreign Movies)', group: 'FTPBD', url: 'http://server2.ftpbd.net/FTP-2/' },
-  { id: 'ftpbd-ftp3', name: 'FTP-3 (Hindi, Bangla & South)', group: 'FTPBD', url: 'http://server3.ftpbd.net/FTP-3/' },
-  { id: 'ftpbd-ftp5', name: 'FTP-5 (Anime, Games & Software)', group: 'FTPBD', url: 'http://server5.ftpbd.net/FTP-5/' },
+  { id: 'ftpbd-tv-series', name: 'English & Foreign TV Series', group: 'FTPBD', category: 'series', url: 'https://server4.ftpbd.net/FTP-4/English-Foreign-TV-Series/' },
+  { id: 'ftpbd-ftp4', name: 'FTP-4 (All Series)', group: 'FTPBD', category: 'series', url: 'https://server4.ftpbd.net/FTP-4/' },
+  { id: 'ftpbd-ftp2', name: 'FTP-2 (English & Foreign Movies)', group: 'FTPBD', category: 'movies', url: 'http://server2.ftpbd.net/FTP-2/' },
+  { id: 'ftpbd-ftp3', name: 'FTP-3 (Hindi, Bangla & South)', group: 'FTPBD', category: 'movies', url: 'http://server3.ftpbd.net/FTP-3/' },
+  { id: 'ftpbd-ftp5', name: 'FTP-5 (Games, Software & Anime)', group: 'FTPBD', category: 'games', url: 'http://server5.ftpbd.net/FTP-5/' },
 
   // Circle FTP (common ISP endpoints; availability varies by ISP/peering)
-  { id: 'circleftp-main', name: 'Circle FTP (Main)', group: 'Circle FTP', url: 'http://circleftp.net/' },
-  { id: 'circleftp-ftp2', name: 'Circle FTP 2 (Files)', group: 'Circle FTP', url: 'http://ftp2.circleftp.net/' },
-  { id: 'circleftp-ftp', name: 'Circle FTP (ftp)', group: 'Circle FTP', url: 'http://ftp.circleftp.net/' },
-  { id: 'circleftp-index', name: 'Circle FTP Index', group: 'Circle FTP', url: 'http://index.circleftp.net/' },
-  { id: 'circleftp-index1', name: 'Circle FTP File Node 1', group: 'Circle FTP', url: 'http://index1.circleftp.net/' },
-  { id: 'circleftp-emby', name: 'Circle FTP Emby/Media', group: 'Circle FTP', url: 'http://new.circleftp.net/' },
-  { id: 'circleftp-local', name: 'Circle FTP Local Node (15.1.1.1)', group: 'Circle FTP', url: 'http://15.1.1.1/' },
+  { id: 'circleftp-main', name: 'Circle FTP (Main)', group: 'Circle FTP', category: 'movies', url: 'http://circleftp.net/' },
+  { id: 'circleftp-ftp2', name: 'Circle FTP 2 (Files)', group: 'Circle FTP', category: 'movies', url: 'http://ftp2.circleftp.net/' },
+  { id: 'circleftp-ftp', name: 'Circle FTP (ftp)', group: 'Circle FTP', category: 'movies', url: 'http://ftp.circleftp.net/' },
+  { id: 'circleftp-index', name: 'Circle FTP Index', group: 'Circle FTP', category: 'movies', url: 'http://index.circleftp.net/' },
+  { id: 'circleftp-index1', name: 'Circle FTP File Node 1', group: 'Circle FTP', category: 'movies', url: 'http://index1.circleftp.net/' },
+  { id: 'circleftp-emby', name: 'Circle FTP Emby/Media', group: 'Circle FTP', category: 'movies', url: 'http://new.circleftp.net/' },
+  { id: 'circleftp-local', name: 'Circle FTP Local Node (15.1.1.1)', group: 'Circle FTP', category: 'movies', url: 'http://15.1.1.1/' },
 
   // Other BDIX Servers
-  { id: 'icc-ftp', name: 'ICC FTP Server', group: 'Other BDIX', url: 'http://10.16.100.244/' },
-  { id: 'discovery-cds1', name: 'Discovery FTP (CDS1)', group: 'Other BDIX', url: 'http://cds1.discoveryftp.net/' },
-  { id: 'discovery-cds2', name: 'Discovery FTP (CDS2)', group: 'Other BDIX', url: 'http://cds2.discoveryftp.net/' },
-  { id: 'crazyctg-ftp', name: 'CrazyCTG FTP', group: 'Other BDIX', url: 'http://10.100.100.10/' }
+  { id: 'icc-ftp', name: 'ICC FTP Server', group: 'Other BDIX', category: 'movies', url: 'http://10.16.100.244/' },
+  { id: 'discovery-cds1', name: 'Discovery FTP (CDS1)', group: 'Other BDIX', category: 'movies', url: 'http://cds1.discoveryftp.net/' },
+  { id: 'discovery-cds2', name: 'Discovery FTP (CDS2)', group: 'Other BDIX', category: 'movies', url: 'http://cds2.discoveryftp.net/' },
+  { id: 'crazyctg-ftp', name: 'CrazyCTG FTP', group: 'Other BDIX', category: 'movies', url: 'http://10.100.100.10/' }
 ];
 
+// Normalize raw listing sizes like "979884 KB" / "4.2 GB" into human-readable text
+function humanizeSizeText(sizeText) {
+  const m = String(sizeText || '').match(/([\d.]+)\s*(TB|GB|MB|KB|B|G|M|K)\b/i);
+  if (!m) return String(sizeText || '').trim();
+  const mult = { TB: 1 << 40, GB: 1 << 30, MB: 1 << 20, KB: 1 << 10, B: 1, G: 1 << 30, M: 1 << 20, K: 1 << 10 }[m[2].toUpperCase()];
+  const bytes = parseFloat(m[1]) * mult;
+  if (!isFinite(bytes) || bytes <= 0) return String(sizeText).trim();
+  if (bytes >= (1 << 30)) return `${(bytes / (1 << 30)).toFixed(2)} GB`;
+  if (bytes >= (1 << 20)) return `${(bytes / (1 << 20)).toFixed(1)} MB`;
+  if (bytes >= (1 << 10)) return `${Math.round(bytes / (1 << 10))} KB`;
+  return `${Math.round(bytes)} B`;
+}
+
 // Helper to get binary path
-function getBinPath(binaryName) {
-  const isPackaged = app.isPackaged;
+function getBinPath(binaryName) {  const isPackaged = app.isPackaged;
   if (!isPackaged) {
     return path.join(__dirname, 'bin', binaryName);
   } else {
@@ -100,7 +126,8 @@ const PrefsFields = {
   PREFKEY_ALWAYS_MOUNT: 'prefkey017-always-mount',
   PREFKEY_EXPLORER_NAV_PANE: 'prefkey014-explorer-nav-pane',
   PREFKEY_PIN_QUICK_ACCESS: 'prefkey015-pin-quick-access',
-  PREFKEY_STREAMING_PRESET: 'prefkey016-streaming-preset'
+  PREFKEY_STREAMING_PRESET: 'prefkey016-streaming-preset',
+  PREFKEY_DEFAULT_DOWNLOAD_PATH: 'prefkey018-default-download-path'
 };
 
 const VIBE_NAV_CLSID = '{8A9D4E10-7C2B-4F31-9E15-52A9F8C4B001}';
@@ -112,6 +139,8 @@ class RcloneHelper {
     this._mountRcPorts = {}; // local RC API ports per mounted profile for live stats
     this._nextRcPort = 55720;
     this._configMonitor = null;
+    this._activeDownloadTask = null;
+    this._folderInspectCache = new Map();
     this.logs = {}; // In-memory logs per profile
     this.providersCache = null;
     this.providersPromise = null;
@@ -193,7 +222,8 @@ class RcloneHelper {
       [PrefsFields.PREFKEY_ALWAYS_MOUNT]: false,
       [PrefsFields.PREFKEY_EXPLORER_NAV_PANE]: true,
       [PrefsFields.PREFKEY_PIN_QUICK_ACCESS]: false,
-      [PrefsFields.PREFKEY_STREAMING_PRESET]: true
+      [PrefsFields.PREFKEY_STREAMING_PRESET]: true,
+      [PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH]: path.join(app.getPath('downloads'), 'VIBE')
     };
 
     // Ensure defaults are populated in store
@@ -1579,7 +1609,7 @@ class RcloneHelper {
     return null;
   }
 
-  // List directories and files inside a mounted profile folder (for in-app Video Picker)
+  // List directories and files inside a mounted profile folder (for in-app Visual Media & Games Browser)
   listMountedDirectory(profile, relPath = '') {
     const baseMountPath = this.getSetting(PrefsFields.PREFKEY_BASE_MOUNT_PATH);
     const rootPath = path.resolve(path.join(baseMountPath, profile));
@@ -1594,9 +1624,27 @@ class RcloneHelper {
     }
 
     const videoExts = new Set(['.mkv', '.mp4', '.avi', '.mov', '.webm', '.m4v', '.ts', '.wmv', '.flv', '.mpg', '.mpeg', '.m2ts']);
+    const archiveExts = new Set(['.rar', '.zip', '.7z', '.iso', '.tar', '.gz']);
+    const imageExts = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+    const docExts = new Set(['.pdf', '.doc', '.docx', '.txt', '.epub', '.ppt', '.pptx', '.xls', '.xlsx', '.exe', '.msi', '.apk']);
+
     try {
       const dirents = fs.readdirSync(targetPath, { withFileTypes: true });
       const items = [];
+      let folderCoverPath = null;
+
+      for (const d of dirents) {
+        if (!d.isDirectory()) {
+          const ext = path.extname(d.name).toLowerCase();
+          if (imageExts.has(ext)) {
+            const lower = d.name.toLowerCase();
+            if (!folderCoverPath || lower.includes('poster') || lower.includes('cover') || lower.includes('folder')) {
+              folderCoverPath = path.join(targetPath, d.name);
+            }
+          }
+        }
+      }
+
       for (const d of dirents) {
         const entryFull = path.join(targetPath, d.name);
         const entryRel = path.relative(rootPath, entryFull).replace(/\\/g, '/');
@@ -1608,28 +1656,155 @@ class RcloneHelper {
           } catch (e) {}
         }
         const ext = path.extname(d.name).toLowerCase();
+        const isVideo = !isDir && videoExts.has(ext);
+        const isArchive = !isDir && (archiveExts.has(ext) || /\.r\d\d$/i.test(ext));
+        const isImage = !isDir && imageExts.has(ext);
+        const isDoc = !isDir && docExts.has(ext);
+
         items.push({
           name: d.name,
           relPath: entryRel,
           isDir,
-          isVideo: !isDir && videoExts.has(ext),
-          size
+          isVideo,
+          isArchive,
+          isImage,
+          isDoc,
+          size,
+          thumbnailUrl: isImage ? `file:///${entryFull.replace(/\\/g, '/')}` : null
         });
       }
-      // Sort: folders first, then videos, then other files (alphabetically)
+      // Sort: folders first, then videos, then archives, then other files
       items.sort((a, b) => {
         if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
         if (a.isVideo !== b.isVideo) return a.isVideo ? -1 : 1;
+        if (a.isArchive !== b.isArchive) return a.isArchive ? -1 : 1;
         return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       });
+
+      const hasMultiPartRar = items.some(i => /\.part\d+\.rar$/i.test(i.name) || /\.r00$/i.test(i.name));
       return {
         success: true,
         currentRelPath: path.relative(rootPath, targetPath).replace(/\\/g, '/'),
+        folderCoverUrl: folderCoverPath ? `file:///${folderCoverPath.replace(/\\/g, '/')}` : null,
+        hasMultiPartRar,
         items
       };
     } catch (e) {
       return { success: false, error: e.message };
     }
+  }
+
+  // Efficient multi-stream download of a file or folder (ideal for multi-part game RARs & documents)
+  downloadRemotePath(profile, relPath, destFolder, onProgress) {
+    return new Promise((resolve) => {
+      try {
+        const cleanRel = (relPath || '').replace(/^\/+/, '');
+        const folderName = cleanRel ? path.basename(cleanRel) : profile;
+        const targetDest = path.join(destFolder, folderName);
+        if (!fs.existsSync(targetDest)) {
+          fs.mkdirSync(targetDest, { recursive: true });
+        }
+
+        const remoteSrc = cleanRel ? `${profile}:${cleanRel}` : `${profile}:`;
+        const { exe, args, env } = this.runCmd('rclone copy %source %destination --transfers 4 --retries 3 --stats 1s --stats-one-line', {
+          profile,
+          source: remoteSrc,
+          destination: targetDest
+        });
+
+        this.log(profile, `Downloading "${remoteSrc}" -> "${targetDest}" (4 streams)`);
+        const child = spawn(exe, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+        let stderrData = '';
+
+        child.stderr.on('data', (data) => {
+          const text = data.toString().trim();
+          stderrData += text + '\n';
+          if (onProgress && text) {
+            onProgress(text.split(/\r?\n/).pop());
+          }
+        });
+
+        child.on('close', (code) => {
+          if (code === 0) {
+            this.log(profile, `Download completed: ${targetDest}`);
+            resolve({ success: true, destination: targetDest });
+          } else {
+            const errMsg = stderrData.trim().split(/\r?\n/).slice(-3).join(' ') || `Exit code ${code}`;
+            this.log(profile, `Download failed: ${errMsg}`);
+            resolve({ success: false, error: errMsg });
+          }
+        });
+
+        child.on('error', (err) => {
+          resolve({ success: false, error: err.message });
+        });
+      } catch (e) {
+        resolve({ success: false, error: e.message });
+      }
+    });
+  }
+
+  // Detect 7-Zip or WinRAR on Windows for direct archive extraction
+  detectArchiveExtractor() {
+    const candidates = [
+      { name: '7-Zip', type: '7z', path: path.join(process.env['ProgramFiles'] || 'C:\\Program Files', '7-Zip', '7z.exe') },
+      { name: '7-Zip', type: '7z', path: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', '7-Zip', '7z.exe') },
+      { name: 'WinRAR', type: 'winrar', path: path.join(process.env['ProgramFiles'] || 'C:\\Program Files', 'WinRAR', 'WinRAR.exe') },
+      { name: 'WinRAR', type: 'winrar', path: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'WinRAR', 'WinRAR.exe') }
+    ];
+    for (const c of candidates) {
+      if (fs.existsSync(c.path)) return c;
+    }
+    return null;
+  }
+
+  // Extract a .zip / .rar / .7z archive from a mounted drive directly to a local PC folder
+  extractArchiveToLocal(profile, relPath, destFolder) {
+    return new Promise((resolve) => {
+      const baseMountPath = this.getSetting(PrefsFields.PREFKEY_BASE_MOUNT_PATH);
+      const rootPath = path.resolve(path.join(baseMountPath, profile));
+      const archivePath = path.resolve(path.join(rootPath, relPath || ''));
+
+      if (!archivePath.toLowerCase().startsWith(rootPath.toLowerCase()) || !fs.existsSync(archivePath)) {
+        return resolve({ success: false, error: 'Archive file is not accessible.' });
+      }
+      if (!fs.existsSync(destFolder)) {
+        fs.mkdirSync(destFolder, { recursive: true });
+      }
+
+      const ext = path.extname(archivePath).toLowerCase();
+      const extractor = this.detectArchiveExtractor();
+
+      if (extractor) {
+        const args = extractor.type === '7z'
+          ? ['x', archivePath, `-o${destFolder}`, '-y']
+          : ['x', '-y', archivePath, `${destFolder}\\`];
+        this.log(profile, `Extracting "${relPath}" to "${destFolder}" using ${extractor.name}...`);
+        const child = spawn(extractor.path, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        let errOut = '';
+        child.stderr.on('data', d => { errOut += d.toString(); });
+        child.on('close', (code) => {
+          if (code === 0) {
+            this.log(profile, `Extracted successfully to ${destFolder}`);
+            resolve({ success: true, destination: destFolder, tool: extractor.name });
+          } else {
+            resolve({ success: false, error: errOut.trim() || `${extractor.name} exited with code ${code}` });
+          }
+        });
+        child.on('error', (err) => resolve({ success: false, error: err.message }));
+      } else if (ext === '.zip') {
+        const escSrc = archivePath.replace(/'/g, "''");
+        const escDst = destFolder.replace(/'/g, "''");
+        const child = spawn('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${escSrc}' -DestinationPath '${escDst}' -Force`]);
+        child.on('close', (code) => {
+          if (code === 0) resolve({ success: true, destination: destFolder, tool: 'Windows Expand-Archive' });
+          else resolve({ success: false, error: `Expand-Archive exited with code ${code}` });
+        });
+        child.on('error', (err) => resolve({ success: false, error: err.message }));
+      } else {
+        resolve({ success: false, error: 'Install 7-Zip or WinRAR to extract .rar / .7z archives directly.' });
+      }
+    });
   }
 
   // Open a mounted profile folder or specific video file directly in VLC or MPV
@@ -1770,6 +1945,575 @@ class RcloneHelper {
       combined.map((entry) => this.probeHttpServer(entry, 4000))
     );
     return results;
+  }
+
+  // --- Steam x Netflix Dynamic FTP Media & Games Hub Engine ---
+
+  parseMediaTitle(rawName) {
+    let text = String(rawName || '').replace(/\/$/, '').trim();
+    try { text = decodeURIComponent(text); } catch (e) {}
+    text = text.replace(/\.(mkv|mp4|avi|mov|webm|m4v|ts|wmv|flv|rar|zip|7z|iso|exe|apk)$/i, '');
+
+    // Year token, allowing en/em dashes after it ("TV Series 2023– )", "2018–2022")
+    const yearMatch = text.match(/(?:^|[\s._(\[-\u2013\u2014])(19\d{2}|20\d{2})(?:$|[\s._)\]-\u2013\u2014])/);
+    const year = yearMatch ? yearMatch[1] : '';
+
+    const qualTokens = [];
+    const qualPatterns = [
+      /\b(2160p|4K|UHD)\b/i,
+      /\b(1080p|720p|480p)\b/i,
+      /\b(BluRay|BRRip|WEB-DL|WEBRip|HDRip|DVDRip|HEVC|x265|x264)\b/i,
+      /\b(3D|IMAX|Dual[\s._-]?Audio|Hindi[\s._-]?Dubbed|Repack|FitGirl|DODI|GOG|PC)\b/i
+    ];
+    for (const rx of qualPatterns) {
+      const m = text.match(rx);
+      if (m && !qualTokens.includes(m[1])) qualTokens.push(m[1]);
+    }
+
+    let clean = text.replace(/[._]+/g, ' ');
+    if (yearMatch) {
+      const idx = clean.indexOf(yearMatch[1]);
+      if (idx > 2) clean = clean.slice(0, idx);
+    }
+    clean = clean
+      .replace(/\s*\(TV(?:\s+Mini)?\s+Series.*$/i, '')   // drop "(TV Series 2018–2022)" style suffixes (incl. cut fragments)
+      .replace(/\b(2160p|1080p|720p|480p|BluRay|BRRip|WEB-DL|WEBRip|HDRip|x264|x265|HEVC|10bit|AAC|DDP5|Pahe|YTS|YIFY|AMZN|NF)\b.*/i, '')
+      .replace(/[\(\[\-\s\u2013\u2014]+$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    return {
+      cleanTitle: clean || text,
+      year,
+      quality: qualTokens.slice(0, 2).join(' ')
+    };
+  }
+
+  // Fetch and parse any HTTP/HTTPS directory listing (Apache / Nginx / h5ai / IIS)
+  fetchHttpDirectory(targetUrl, timeoutMs = 6000) {
+    const attempt = (urlStr, insecure = false) => {
+      return new Promise((resolve) => {
+        let parsed;
+        try { parsed = new URL(urlStr); } catch (e) { return resolve({ success: false, error: 'Invalid URL' }); }
+        const isHttps = parsed.protocol === 'https:';
+        const client = isHttps ? https : http;
+        const options = {
+          method: 'GET',
+          timeout: timeoutMs,
+          headers: { 'User-Agent': 'VIBE-MediaHub/1.0' }
+        };
+        if (isHttps) options.rejectUnauthorized = !insecure;
+
+        let settled = false;
+        const done = (obj) => { if (!settled) { settled = true; resolve(obj); } };
+
+        const req = client.request(parsed, options, (res) => {
+          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            res.resume();
+            try {
+              const nextUrl = new URL(res.headers.location, urlStr).href;
+              return attempt(nextUrl, insecure).then(done);
+            } catch (e) {}
+          }
+          if (res.statusCode >= 400) {
+            res.resume();
+            return done({ success: false, error: `HTTP ${res.statusCode}` });
+          }
+
+          let html = '';
+          res.on('data', (chunk) => {
+            if (html.length < 1024 * 1024) html += chunk.toString('utf8');
+          });
+          res.on('end', () => {
+            // Strip h5ai's no-JS fallback hints ("Works best in modern browsers!" etc.)
+            // so its decorative links are never parsed as media entries
+            html = html.replace(/<div id="fallback-hints">[\s\S]*?<\/div>/i, '');
+            const entries = [];
+            const seen = new Set();
+            const linkRx = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>([^<\n\r]*(?:<[^>]+>[^<\n\r]*){0,6})/gi;
+            let m;
+            while ((m = linkRx.exec(html)) !== null) {
+              const href = m[1].trim();
+              const rawLabel = m[2].replace(/<[^>]+>/g, '').trim();
+              const trailing = (m[3] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+              if (
+                !href || href.startsWith('#') || href.startsWith('?') || href.startsWith('javascript:') ||
+                href === '/' || href === '../' || href === './' || href.includes('/_h5ai') ||
+                rawLabel.toLowerCase().includes('parent directory') || rawLabel.toLowerCase() === 'name'
+              ) continue;
+
+              let resolved;
+              try { resolved = new URL(href, urlStr).href; } catch (e) { continue; }
+              if (resolved === urlStr || seen.has(resolved)) continue;
+              seen.add(resolved);
+
+              const isDir = href.endsWith('/');
+              let name = rawLabel.replace(/\/$/, '').trim();
+              if (!name || name.endsWith('..>') || name.length < 2) {
+                try {
+                  const segs = decodeURIComponent(new URL(resolved).pathname).split('/').filter(Boolean);
+                  name = segs[segs.length - 1] || name;
+                } catch (e) {}
+              }
+
+              const sizeMatch = trailing.match(/(\d+(?:\.\d+)?\s*(?:TB|GB|MB|KB|B|G|M|K))\b/i);
+              const dateMatch = trailing.match(/(\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2})?)/);
+
+              entries.push({
+                name,
+                url: resolved,
+                isDir,
+                sizeText: sizeMatch ? sizeMatch[1] : '',
+                dateText: dateMatch ? dateMatch[1] : '',
+                skipSsl: insecure
+              });
+            }
+            done({ success: true, url: urlStr, skipSsl: insecure, entries });
+          });
+        });
+
+        req.on('timeout', () => { req.destroy(); done({ success: false, error: 'Timed out' }); });
+        req.on('error', (err) => {
+          const code = err.code || '';
+          const msg = err.message || '';
+          const isSslErr = isHttps && !insecure && (code.includes('CERT') || code.includes('TLS') || code.includes('SSL') || msg.toLowerCase().includes('certificate'));
+          done({ success: false, isSslErr, error: code || msg });
+        });
+        req.end();
+      });
+    };
+
+    return attempt(targetUrl, false).then((res) => {
+      if (!res.success && res.isSslErr) return attempt(targetUrl, true);
+      return res;
+    });
+  }
+
+  // Build dynamic source list for Movies & Series or Games hub from built-in + custom + rclone.conf HTTP remotes
+  getCatalogSources(hubType = 'movies') {
+    const inferCat = (name, url) => {
+      const t = `${name} ${url}`.toLowerCase();
+      if (t.includes('game') || t.includes('pc%20games') || t.includes('console') || t.includes('android')) return 'games';
+      if (t.includes('software') || t.includes('tutorial')) return 'software';
+      if (t.includes('series') || t.includes('anime') || t.includes('cartoon') || t.includes('wwe') || t.includes('documentary') || t.includes('show')) return 'series';
+      return 'movies';
+    };
+
+    const all = [];
+    const seen = new Set();
+    const pushIf = (src) => {
+      if (!src || !src.url || seen.has(src.url)) return;
+      const cat = src.category || inferCat(src.name, src.url);
+      const match = hubType === 'games'
+        ? (cat === 'games' || cat === 'software')
+        : (cat === 'movies' || cat === 'series');
+      if (match) {
+        seen.add(src.url);
+        all.push({ ...src, category: cat });
+      }
+    };
+
+    // 1. User's saved custom FTP servers
+    for (const c of this.getCustomFtpServers()) pushIf(c);
+
+    // 2. User's rclone.conf HTTP remotes
+    try {
+      const confPath = this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
+      if (confPath && fs.existsSync(confPath)) {
+        const text = fs.readFileSync(confPath, 'utf8');
+        let curName = null;
+        let cur = {};
+        const flush = () => {
+          if (curName && cur.type === 'http' && cur.url) {
+            pushIf({ id: curName, name: curName, group: 'My Remotes', url: cur.url });
+          }
+        };
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (line.startsWith('[') && line.endsWith(']')) {
+            flush();
+            curName = line.slice(1, -1).trim();
+            cur = {};
+          } else if (curName && line.includes('=')) {
+            const idx = line.indexOf('=');
+            cur[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+          }
+        }
+        flush();
+      }
+    } catch (e) {}
+
+    // 3. Built-in BDIX catalog
+    for (const b of BDIX_FTP_CATALOG) pushIf(b);
+    return all;
+  }
+
+  // Browse any HTTP catalog source (auto-unwraps year grouping folders like (2026), (2025), (1995))
+  async browseCatalogSource(sourceUrl, options = {}) {
+    const dirRes = await this.fetchHttpDirectory(sourceUrl, 6000);
+    if (!dirRes.success) return dirRes;
+
+    const dirs = dirRes.entries.filter(e => e.isDir);
+    const files = dirRes.entries.filter(e => !e.isDir);
+
+    // Detect if this level is mostly year/grouping folders like "(2026)", "(1995)", "2024"
+    const yearFolderRx = /^\(?(?:19\d{2}|20\d{2})\)?$/;
+    const yearDirs = dirs.filter(d => yearFolderRx.test(d.name.trim()));
+
+    if (!options.noUnwrap && yearDirs.length >= 3 && yearDirs.length >= dirs.length * 0.5) {
+      // Sort years newest first
+      yearDirs.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+      const unwrapTargets = yearDirs.slice(0, 2);
+      const unwrapped = await Promise.all(unwrapTargets.map(y => this.fetchHttpDirectory(y.url, 5000)));
+      const combinedItems = [];
+      for (const u of unwrapped) {
+        if (u.success) {
+          for (const e of u.entries) {
+            const meta = this.parseMediaTitle(e.name);
+            combinedItems.push({ ...e, ...meta });
+          }
+        }
+      }
+      return {
+        success: true,
+        url: sourceUrl,
+        skipSsl: dirRes.skipSsl,
+        subGroups: yearDirs.map(y => ({ name: y.name, url: y.url })),
+        items: combinedItems
+      };
+    }
+
+    // Auto-drill into letter-range grouping folders like "TV Series ♥  A  —  L" /
+    // "PC Games ★  0  —  9": these are provider categories, not actual titles, so
+    // merge their contents and offer them as filter chips instead of bogus cards.
+    const letterRx = /[\u2605\u2665\u2666]/;
+    const letterDirs = dirs.filter(d => letterRx.test(d.name) && /—/.test(d.name));
+    if (!options.noUnwrap && letterDirs.length > 0) {
+      const unwrapTargets = letterDirs.slice(0, 8);
+      const unwrapped = await Promise.all(unwrapTargets.map(y => this.fetchHttpDirectory(y.url, 7000)));
+      const combinedItems = [];
+      for (const u of unwrapped) {
+        if (!u.success) continue;
+        for (const e of u.entries) {
+          const meta = this.parseMediaTitle(e.name);
+          combinedItems.push({ ...e, ...meta });
+        }
+      }
+      // Chip labels: "TV Series ♥  A  —  L" -> "A — L"
+      const chipName = (raw) => {
+        const m = String(raw || '').match(/[\u2605\u2665\u2666]\s*(.+)$/);
+        return (m ? m[1] : raw).replace(/\s{2,}/g, ' ').trim();
+      };
+      return {
+        success: true,
+        url: sourceUrl,
+        skipSsl: dirRes.skipSsl,
+        subGroups: unwrapTargets.map(y => ({ name: chipName(y.name), url: y.url })),
+        items: combinedItems
+      };
+    }
+
+    const items = [...dirs, ...files].map(e => ({
+      ...e,
+      ...this.parseMediaTitle(e.name)
+    }));
+    return {
+      success: true,
+      url: sourceUrl,
+      skipSsl: dirRes.skipSsl,
+      subGroups: [],
+      items
+    };
+  }
+
+  // Lazy-inspect a movie/series/game folder over HTTP to extract poster (e.g. a_AL_.jpg), videos & archives
+  async inspectCatalogFolder(folderUrl) {
+    if (this._folderInspectCache.has(folderUrl)) {
+      return this._folderInspectCache.get(folderUrl);
+    }
+
+    const res = await this.fetchHttpDirectory(folderUrl, 5000);
+    if (!res.success) return { success: false, error: res.error };
+
+    const videoExts = /\.(mkv|mp4|avi|mov|webm|m4v|ts|wmv|flv|mpg|mpeg)$/i;
+    const imageExts = /\.(jpg|jpeg|png|webp)$/i;
+    const archiveExts = /\.(rar|zip|7z|iso|r\d\d)$/i;
+
+    let posterUrl = null;
+    const videos = [];
+    const archives = [];
+    const subFolders = [];
+    const otherFiles = [];
+
+    for (const e of res.entries) {
+      if (e.isDir) {
+        subFolders.push(e);
+        continue;
+      }
+      if (imageExts.test(e.name)) {
+        const lower = e.name.toLowerCase();
+        if (!posterUrl || lower.includes('poster') || lower.includes('cover') || lower.includes('folder')) {
+          posterUrl = e.url;
+        }
+      } else if (videoExts.test(e.name)) {
+        videos.push({ ...e, ...this.parseMediaTitle(e.name) });
+      } else if (archiveExts.test(e.name)) {
+        archives.push({ ...e, sizeText: humanizeSizeText(e.sizeText) });
+      } else {
+        otherFiles.push(e);
+      }
+    }
+
+    // Series folders usually nest episodes inside "Season N" subfolders — recurse
+    // one level so the inspector gets a full episode list (enables per-episode
+    // stream/download instead of pulling the whole series).
+    if (videos.length === 0 && subFolders.length > 0) {
+      const seasonDirs = subFolders.slice(0, 14);
+      const seasonLists = await Promise.all(seasonDirs.map(s => this.fetchHttpDirectory(s.url, 5000)));
+      for (let i = 0; i < seasonLists.length; i++) {
+        const sl = seasonLists[i];
+        if (!sl || !sl.success) continue;
+        const seasonLabel = (seasonDirs[i].name.match(/Season\s*\d+/i) || [])[0] || seasonDirs[i].name;
+        for (const e of sl.entries) {
+          if (e.isDir || !videoExts.test(e.name)) continue;
+          const epMatch = e.name.match(/\bS\d{1,2}\s?E\d{1,3}\b/i);
+          videos.push({
+            ...e,
+            ...this.parseMediaTitle(e.name),
+            season: seasonLabel,
+            ep: epMatch ? epMatch[0].toUpperCase().replace(/\s+/, '') : '',
+            // Short dropdown label like "Season 1 · S01E01 (956.9 MB)"
+            name: epMatch
+              ? `${seasonLabel} · ${epMatch[0].toUpperCase().replace(/\s+/, '')}${e.sizeText ? ` (${humanizeSizeText(e.sizeText)})` : ''}`
+              : e.name,
+            sizeText: humanizeSizeText(e.sizeText)
+          });
+        }
+      }
+      videos.sort((a, b) =>
+        String(a.season || '').localeCompare(String(b.season || ''), undefined, { numeric: true }) ||
+        String(a.ep || a.name).localeCompare(String(b.ep || b.name), undefined, { numeric: true })
+      );
+    }
+
+    const primarySize = humanizeSizeText((videos[0] && videos[0].sizeText) || (archives[0] && archives[0].sizeText) || '');
+    const primaryQuality = (videos[0] && videos[0].quality) || '';
+    const hasMultiPartRar = archives.some(a => /\.part\d+\.rar$/i.test(a.name) || /\.r00$/i.test(a.name));
+    const hasSeasons = subFolders.length > 0 && videos.length > 0;
+
+    const result = {
+      success: true,
+      url: folderUrl,
+      skipSsl: res.skipSsl,
+      posterUrl,
+      videos,
+      archives,
+      subFolders,
+      otherFiles,
+      primarySize,
+      primaryQuality,
+      hasMultiPartRar,
+      hasSeasons
+    };
+
+    if (this._folderInspectCache.size > 500) {
+      const firstKey = this._folderInspectCache.keys().next().value;
+      this._folderInspectCache.delete(firstKey);
+    }
+    this._folderInspectCache.set(folderUrl, result);
+    return result;
+  }
+
+  // Stream an HTTP/HTTPS video URL directly in VLC or MPV (no mount required!)
+  streamUrlInMediaPlayer(mediaUrl, skipSsl = false) {
+    const player = this.detectMediaPlayer();
+    if (!player) {
+      return { success: false, fallbackUrl: mediaUrl, error: 'VLC or MPV not found on this PC.' };
+    }
+    try {
+      const args = [];
+      if (skipSsl) {
+        if (player.name === 'VLC') args.push('--http-no-ssl-verify');
+        else if (player.name === 'MPV') args.push('--tls-verify=no');
+      }
+      args.push(mediaUrl);
+      spawn(player.path, args, { detached: true, stdio: 'ignore' }).unref();
+      this.log('System', `Streaming "${mediaUrl}" directly in ${player.name}`);
+      return { success: true, player: player.name };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  // Cancel active hub download/unpack task
+  cancelActiveDownloadTask() {
+    if (this._activeDownloadTask) {
+      try { this._activeDownloadTask.kill(); } catch (e) {}
+      this._activeDownloadTask = null;
+      return { success: true };
+    }
+    return { success: false };
+  }
+
+  // Download an HTTP folder/file via rclone on-the-fly HTTP backend and optionally unpack archives
+  startHttpDownloadAndUnpack({ url, isDir, title, destFolder, unpack, deleteArchives, skipSsl }, onProgress) {
+    return new Promise((resolve) => {
+      try {
+        const safeName = (title || 'download').replace(/[<>:"/\\|?*]+/g, ' ').trim() || 'download';
+        const targetDir = path.join(destFolder, safeName);
+        if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+
+        const rcloneExe = getBinPath('rclone.exe');
+        let args;
+        if (isDir) {
+          const baseUrl = url.endsWith('/') ? url : `${url}/`;
+          const onTheFly = `:http,url=${baseUrl},no_head=true:`;
+          args = ['copy', onTheFly, targetDir, '--transfers', '4', '--retries', '3', '--stats', '1s', '--stats-one-line'];
+        } else {
+          const parsed = new URL(url);
+          const dirUrl = url.slice(0, url.lastIndexOf('/') + 1);
+          const fileName = decodeURIComponent(path.basename(parsed.pathname));
+          const onTheFly = `:http,url=${dirUrl},no_head=true:${fileName}`;
+          args = ['copyto', onTheFly, path.join(targetDir, fileName), '--retries', '3', '--stats', '1s', '--stats-one-line'];
+        }
+        if (skipSsl) args.push('--no-check-certificate');
+
+        this.log('System', `Hub download: ${url} -> ${targetDir}`);
+        const child = spawn(rcloneExe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        this._activeDownloadTask = child;
+        let stderrData = '';
+
+        child.stderr.on('data', (data) => {
+          const text = data.toString().trim();
+          stderrData += text + '\n';
+          if (onProgress && text) {
+            onProgress({ phase: 'downloading', text: text.split(/\r?\n/).pop() });
+          }
+        });
+
+        child.on('close', async (code) => {
+          if (this._activeDownloadTask === child) this._activeDownloadTask = null;
+          if (code !== 0) {
+            return resolve({ success: false, error: stderrData.trim().split(/\r?\n/).slice(-2).join(' ') || `Canceled or exited (${code})` });
+          }
+
+          if (unpack) {
+            const files = fs.readdirSync(targetDir);
+            const primaryArchive =
+              files.find(f => /\.part0*1\.rar$/i.test(f)) ||
+              files.find(f => /\.rar$/i.test(f)) ||
+              files.find(f => /\.(zip|7z)$/i.test(f));
+
+            if (primaryArchive) {
+              if (onProgress) onProgress({ phase: 'unpacking', text: `Unpacking ${primaryArchive}...` });
+              const archiveFull = path.join(targetDir, primaryArchive);
+              const extractor = this.detectArchiveExtractor();
+              const unpackOk = await new Promise((resUnpack) => {
+                let uChild;
+                if (extractor) {
+                  const uArgs = extractor.type === '7z'
+                    ? ['x', archiveFull, `-o${targetDir}`, '-y']
+                    : ['x', '-y', archiveFull, `${targetDir}\\`];
+                  uChild = spawn(extractor.path, uArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+                } else if (/\.zip$/i.test(primaryArchive)) {
+                  const escS = archiveFull.replace(/'/g, "''");
+                  const escD = targetDir.replace(/'/g, "''");
+                  uChild = spawn('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${escS}' -DestinationPath '${escD}' -Force`]);
+                } else {
+                  return resUnpack({ ok: false, err: 'Install 7-Zip or WinRAR to unpack .rar/.7z games.' });
+                }
+                this._activeDownloadTask = uChild;
+                uChild.on('close', (uc) => {
+                  if (this._activeDownloadTask === uChild) this._activeDownloadTask = null;
+                  resUnpack({ ok: uc === 0, err: uc === 0 ? '' : `Extractor exited with code ${uc}` });
+                });
+                uChild.on('error', (e) => resUnpack({ ok: false, err: e.message }));
+              });
+
+              if (!unpackOk.ok) {
+                return resolve({ success: true, destination: targetDir, warning: `Downloaded, but unpack failed: ${unpackOk.err}` });
+              }
+
+              if (deleteArchives) {
+                for (const f of files) {
+                  if (/\.(rar|zip|7z|r\d\d)$/i.test(f)) {
+                    try { fs.unlinkSync(path.join(targetDir, f)); } catch (e) {}
+                  }
+                }
+              }
+            }
+          }
+
+          resolve({ success: true, destination: targetDir });
+        });
+
+        child.on('error', (err) => {
+          if (this._activeDownloadTask === child) this._activeDownloadTask = null;
+          resolve({ success: false, error: err.message });
+        });
+      } catch (e) {
+        resolve({ success: false, error: e.message });
+      }
+    });
+  }
+
+  // Locate and launch setup.exe / install.exe or mount .iso inside a downloaded game folder
+  runDownloadedSetup(localFolder) {
+    if (!localFolder || !fs.existsSync(localFolder)) {
+      return { success: false, error: 'Downloaded folder not found.' };
+    }
+    const findFile = (dir, depth = 0) => {
+      if (depth > 2) return null;
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const e of entries) {
+        if (!e.isDirectory() && /^(setup|install).*\.exe$/i.test(e.name)) {
+          return { type: 'exe', path: path.join(dir, e.name) };
+        }
+      }
+      for (const e of entries) {
+        if (!e.isDirectory() && /\.iso$/i.test(e.name)) {
+          return { type: 'iso', path: path.join(dir, e.name) };
+        }
+      }
+      for (const e of entries) {
+        if (e.isDirectory()) {
+          const nested = findFile(path.join(dir, e.name), depth + 1);
+          if (nested) return nested;
+        }
+      }
+      return null;
+    };
+
+    const found = findFile(localFolder);
+    if (!found) {
+      return { success: false, error: 'No setup.exe or .iso found in this folder.' };
+    }
+    if (found.type === 'exe') {
+      spawn(found.path, [], { cwd: path.dirname(found.path), detached: true, stdio: 'ignore' }).unref();
+      return { success: true, launched: path.basename(found.path) };
+    } else {
+      const esc = found.path.replace(/'/g, "''");
+      spawnSync('powershell', ['-NoProfile', '-Command', `Mount-DiskImage -ImagePath '${esc}'`]);
+      return { success: true, launched: `Mounted ${path.basename(found.path)}` };
+    }
+  }
+
+  // Query free disk space (GB) for the drive containing targetDir
+  getFreeDiskSpace(targetDir) {
+    if (process.platform !== 'win32') return null;
+    try {
+      const driveLetter = (path.parse(targetDir || 'C:\\').root || 'C:\\')[0].toUpperCase();
+      const res = spawnSync('powershell', [
+        '-NoProfile', '-Command',
+        `(Get-PSDrive -Name '${driveLetter}').Free`
+      ], { encoding: 'utf8' });
+      const bytes = parseInt((res.stdout || '').trim(), 10);
+      if (!isNaN(bytes) && bytes > 0) {
+        return { drive: `${driveLetter}:`, freeGB: (bytes / (1024 * 1024 * 1024)).toFixed(2) };
+      }
+    } catch (e) {}
+    return null;
   }
 }
 
