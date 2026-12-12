@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await saveSettings();
       const res = await ipcRenderer.invoke('sync-explorer-nav-pane');
       if (res && res.success) {
-        showToast('Explorer Sidebar Updated', 'VIBE has been synced with Windows File Explorer\'s Navigation Pane.', 'success');
+        showToast('Explorer Sidebar Updated', 'ANTI has been synced with Windows File Explorer\'s Navigation Pane.', 'success');
       } else {
         showToast('Sync Failed', (res && res.error) || 'Could not update Explorer Navigation Pane.', 'error');
       }

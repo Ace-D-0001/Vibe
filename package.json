@@ -1,7 +1,7 @@
 {
-  "name": "rclone-manager-desktop",
+  "name": "anti-desktop",
   "version": "1.0.0",
-  "description": "VIBE — VIBE Integrates BDIX Effortlessly (Desktop BDIX & Cloud Streaming Manager)",
+  "description": "ANTI — ANTI's Not Technically Illegal (Desktop BDIX & Cloud Streaming Manager)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,13 +13,13 @@
     "bdix",
     "streaming",
     "ftp",
-    "vibe"
+    "anti"
   ],
-  "author": "VIBE",
+  "author": "ANTI",
   "license": "ISC",
   "build": {
-    "appId": "com.vibe.bdix.desktop",
-    "productName": "VIBE",
+    "appId": "com.anti.desktop",
+    "productName": "ANTI",
     "directories": {
       "output": "dist"
     },
@@ -48,7 +48,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "VIBE",
+      "shortcutName": "ANTI",
       "installerIcon": "icon.ico",
       "uninstallerIcon": "icon.ico"
     }

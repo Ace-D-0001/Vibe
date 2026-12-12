@@ -3,6 +3,29 @@ const path = require('path');
 const fs = require('fs');
 const { RcloneHelper, PrefsFields, ProfileStatus, BDIX_FTP_CATALOG } = require('./rcloneHelper');
 
+// Keep the previous VIBE settings when upgrading to ANTI.
+const antiUserDataPath = path.join(app.getPath('appData'), 'ANTI');
+const antiStoreFile = path.join(antiUserDataPath, 'config.json');
+if (!fs.existsSync(antiStoreFile)) {
+  const legacyStoreFiles = [
+    path.join(app.getPath('userData'), 'config.json'),
+    path.join(app.getPath('appData'), 'VIBE', 'config.json'),
+    path.join(app.getPath('appData'), 'rclone-manager-desktop', 'config.json')
+  ];
+  const legacyStore = legacyStoreFiles.find(file => file !== antiStoreFile && fs.existsSync(file));
+  if (legacyStore) {
+    try {
+      fs.mkdirSync(antiUserDataPath, { recursive: true });
+      fs.copyFileSync(legacyStore, antiStoreFile);
+    } catch (e) {
+      console.error('Could not migrate previous app settings:', e.message);
+    }
+  }
+}
+app.setPath('userData', antiUserDataPath);
+app.setName('ANTI');
+app.setAppUserModelId('com.anti.desktop');
+
 let tray = null;
 let settingsWindow = null;
 let rclone = null;
@@ -196,7 +219,7 @@ async function rebuildTrayMenu() {
   const contextMenu = new Menu();
   
   // App Title
-  contextMenu.append(new MenuItem({ label: 'VIBE — BDIX & Cloud Streaming', enabled: false }));
+  contextMenu.append(new MenuItem({ label: 'ANTI — BDIX & Cloud Streaming', enabled: false }));
   contextMenu.append(new MenuItem({ type: 'separator' }));
 
   // Dynamic Remotes List
@@ -342,7 +365,7 @@ function openSettingsWindow() {
     height: 780,
     minWidth: 960,
     minHeight: 620,
-    title: 'VIBE — VIBE Integrates BDIX Effortlessly',
+    title: "ANTI — ANTI's Not Technically Illegal",
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       nodeIntegration: true,
@@ -586,15 +609,15 @@ ipcMain.handle('delete-custom-ftp-server', (event, url) => {
 
 ipcMain.handle('export-ftp-servers', async () => {
   const res = await dialog.showSaveDialog(settingsWindow, {
-    title: 'Export VIBE FTP Server List',
-    defaultPath: 'vibe-ftp-servers.json',
+    title: 'Export ANTI FTP Server List',
+    defaultPath: 'anti-ftp-servers.json',
     filters: [{ name: 'JSON Files', extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { success: false, canceled: true };
   try {
     const custom = rclone.getCustomFtpServers();
     const payload = {
-      app: 'VIBE',
+      app: 'ANTI',
       exportedAt: new Date().toISOString(),
       servers: custom.length > 0 ? custom : BDIX_FTP_CATALOG
     };
@@ -607,7 +630,7 @@ ipcMain.handle('export-ftp-servers', async () => {
 
 ipcMain.handle('import-ftp-servers', async () => {
   const res = await dialog.showOpenDialog(settingsWindow, {
-    title: 'Import VIBE FTP Server List (JSON)',
+    title: 'Import ANTI FTP Server List (JSON)',
     properties: ['openFile'],
     filters: [{ name: 'JSON Files', extensions: ['json'] }]
   });
@@ -997,7 +1020,7 @@ app.whenReady().then(async () => {
   rclone.syncExplorerNavPane();
 
   tray = new Tray(path.join(__dirname, 'icon.png'));
-  tray.setToolTip('VIBE — VIBE Integrates BDIX Effortlessly');
+  tray.setToolTip("ANTI — ANTI's Not Technically Illegal");
   tray.on('click', () => {
     openSettingsWindow();
   });
@@ -1512,7 +1535,7 @@ async function captureDocScreenshots() {
     width: 1020,
     height: 720,
     show: true,
-    title: 'VIBE — VIBE Integrates BDIX Effortlessly',
+    title: "ANTI — ANTI's Not Technically Illegal",
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       nodeIntegration: true,

@@ -130,7 +130,7 @@ const PrefsFields = {
   PREFKEY_DEFAULT_DOWNLOAD_PATH: 'prefkey018-default-download-path'
 };
 
-const VIBE_NAV_CLSID = '{8A9D4E10-7C2B-4F31-9E15-52A9F8C4B001}';
+const ANTI_NAV_CLSID = '{8A9D4E10-7C2B-4F31-9E15-52A9F8C4B001}';
 
 class RcloneHelper {
   constructor() {
@@ -154,7 +154,9 @@ class RcloneHelper {
     const oldRingConfigPath = path.join(oldRingDir, 'rclone.conf');
     const oldTapnetDir = path.join(app.getPath('home'), 'tapnet');
     const oldTapnetConfigPath = path.join(oldTapnetDir, 'rclone.conf');
-    const targetDir = path.join(app.getPath('home'), 'vibe');
+    const oldVibeDir = path.join(app.getPath('home'), 'vibe');
+    const oldVibeConfigPath = path.join(oldVibeDir, 'rclone.conf');
+    const targetDir = path.join(app.getPath('home'), 'ANTI');
     try {
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
@@ -170,7 +172,7 @@ class RcloneHelper {
 
     // Migrate old config file if target doesn't exist yet and user hasn't set a custom path
     if (!fs.existsSync(targetConfigPath)) {
-      const candidates = [oldTapnetConfigPath, oldRingConfigPath, oldTypoConfigPath, oldDefaultConfigPath];
+      const candidates = [oldVibeConfigPath, oldTapnetConfigPath, oldRingConfigPath, oldTypoConfigPath, oldDefaultConfigPath];
       for (const src of candidates) {
         if (fs.existsSync(src)) {
           try {
@@ -185,13 +187,18 @@ class RcloneHelper {
     }
 
     // Only set default paths if unset or migrating from previous default directories
-    const legacyConfigs = [oldTypoConfigPath, oldRingConfigPath, oldTapnetConfigPath];
-    const legacyDirs = [oldTypoDir, oldRingDir, oldTapnetDir];
+    const legacyConfigs = [oldVibeConfigPath, oldTypoConfigPath, oldRingConfigPath, oldTapnetConfigPath];
+    const legacyDirs = [oldVibeDir, oldTypoDir, oldRingDir, oldTapnetDir];
     if (!existingConfigPath || legacyConfigs.includes(existingConfigPath)) {
       this.store.set(PrefsFields.PREFKEY_RCONFIG_FILE_PATH, targetConfigPath);
     }
     if (!existingMountPath || legacyDirs.includes(existingMountPath)) {
       this.store.set(PrefsFields.PREFKEY_BASE_MOUNT_PATH, targetDir);
+    }
+
+    const oldDefaultDownloadPath = path.join(app.getPath('downloads'), 'VIBE');
+    if (this.store.get(PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH) === oldDefaultDownloadPath) {
+      this.store.set(PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH, path.join(app.getPath('downloads'), 'ANTI'));
     }
 
     const DEFAULTS = {
@@ -223,7 +230,7 @@ class RcloneHelper {
       [PrefsFields.PREFKEY_EXPLORER_NAV_PANE]: true,
       [PrefsFields.PREFKEY_PIN_QUICK_ACCESS]: false,
       [PrefsFields.PREFKEY_STREAMING_PRESET]: true,
-      [PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH]: path.join(app.getPath('downloads'), 'VIBE')
+      [PrefsFields.PREFKEY_DEFAULT_DOWNLOAD_PATH]: path.join(app.getPath('downloads'), 'ANTI')
     };
 
     // Ensure defaults are populated in store
@@ -269,7 +276,7 @@ class RcloneHelper {
       this.logs[profile].shift();
     }
     if (this.getSetting(PrefsFields.PREFKEY_DEBUG_MODE)) {
-      console.log(`[VIBE][${profile}] ${message}`);
+      console.log(`[ANTI][${profile}] ${message}`);
     }
   }
 
@@ -1185,13 +1192,13 @@ class RcloneHelper {
       }
 
       const escapedTarget = baseMountPath.replace(/'/g, "''");
-      const clsid = VIBE_NAV_CLSID;
+      const clsid = ANTI_NAV_CLSID;
       const psScript = `
         $ErrorActionPreference = 'Stop'
         $clsid = '${clsid}'
         $base = "HKCU:\\Software\\Classes\\CLSID\\$clsid"
         New-Item -Path $base -Force | Out-Null
-        Set-ItemProperty -Path $base -Name '(Default)' -Value 'VIBE'
+        Set-ItemProperty -Path $base -Name '(Default)' -Value 'ANTI'
         New-ItemProperty -Path $base -Name 'System.IsPinnedToNameSpaceTree' -Value 1 -PropertyType DWord -Force | Out-Null
         New-ItemProperty -Path $base -Name 'SortOrderIndex' -Value 66 -PropertyType DWord -Force | Out-Null
 
@@ -1214,7 +1221,7 @@ class RcloneHelper {
 
         $ns = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\$clsid"
         New-Item -Path $ns -Force | Out-Null
-        Set-ItemProperty -Path $ns -Name '(Default)' -Value 'VIBE'
+        Set-ItemProperty -Path $ns -Name '(Default)' -Value 'ANTI'
 
         $hide = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel"
         New-Item -Path $hide -Force | Out-Null
@@ -1223,7 +1230,7 @@ class RcloneHelper {
 
       const res = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], { encoding: 'utf8' });
       if (res.status === 0) {
-        this.log('System', `Registered VIBE in File Explorer Navigation Pane -> ${baseMountPath}`);
+        this.log('System', `Registered ANTI in File Explorer Navigation Pane -> ${baseMountPath}`);
         return { success: true };
       } else {
         this.log('System', `Failed to register Navigation Pane: ${res.stderr || res.stdout}`);
@@ -1235,11 +1242,11 @@ class RcloneHelper {
     }
   }
 
-  // Unregister VIBE root node from Windows File Explorer Navigation Pane
+  // Unregister ANTI root node from Windows File Explorer Navigation Pane
   unregisterExplorerNavPane() {
     if (process.platform !== 'win32') return { success: false, reason: 'Windows only' };
     try {
-      const clsid = VIBE_NAV_CLSID;
+      const clsid = ANTI_NAV_CLSID;
       const psScript = `
         $clsid = '${clsid}'
         Remove-Item -Path "HKCU:\\Software\\Classes\\CLSID\\$clsid" -Recurse -Force -ErrorAction SilentlyContinue
@@ -1247,7 +1254,7 @@ class RcloneHelper {
         Remove-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel" -Name $clsid -Force -ErrorAction SilentlyContinue
       `;
       spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript]);
-      this.log('System', 'Unregistered VIBE from File Explorer Navigation Pane.');
+      this.log('System', 'Unregistered ANTI from File Explorer Navigation Pane.');
       return { success: true };
     } catch (e) {
       this.log('System', `Failed to unregister Navigation Pane: ${e.message}`);
@@ -1443,7 +1450,7 @@ class RcloneHelper {
           method: 'GET',
           timeout: timeoutMs,
           headers: {
-            'User-Agent': 'VIBE-OneClickFTP/1.0',
+            'User-Agent': 'ANTI-OneClickFTP/1.0',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
           }
         };
@@ -2000,7 +2007,7 @@ class RcloneHelper {
         const options = {
           method: 'GET',
           timeout: timeoutMs,
-          headers: { 'User-Agent': 'VIBE-MediaHub/1.0' }
+          headers: { 'User-Agent': 'ANTI-MediaHub/1.0' }
         };
         if (isHttps) options.rejectUnauthorized = !insecure;
 

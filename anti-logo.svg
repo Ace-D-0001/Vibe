@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#142743"/>
+      <stop offset="1" stop-color="#080D17"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="154" y1="160" x2="370" y2="392" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A1FFF0"/>
+      <stop offset=".5" stop-color="#57EAD0"/>
+      <stop offset="1" stop-color="#42A9FF"/>
+    </linearGradient>
+    <filter id="glow" x="68" y="68" width="376" height="376" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+  </defs>
+  <rect x="14" y="14" width="484" height="484" rx="132" fill="url(#bg)"/>
+  <rect x="15" y="15" width="482" height="482" rx="131" stroke="#9CC8E8" stroke-opacity=".14" stroke-width="2"/>
+  <circle cx="256" cy="256" r="150" stroke="#57EAD0" stroke-opacity=".1" stroke-width="2"/>
+  <path d="M154 303a150 150 0 0 1 268-92" stroke="#57EAD0" stroke-opacity=".8" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="405" cy="191" r="9" fill="#FF718D"/>
+  <path d="m169 354 87-198 87 198" stroke="url(#signal)" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" opacity=".52"/>
+  <path d="m169 354 87-198 87 198M207 277h98" stroke="url(#signal)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m330 307 43 27-43 27z" fill="#FF718D"/>
+  <path d="M147 389h218" stroke="#A9C2DA" stroke-opacity=".24" stroke-width="3" stroke-linecap="round"/>
+</svg>

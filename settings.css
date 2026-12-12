@@ -1,4 +1,4 @@
-/* VIBE Midnight Signal visual system */
+/* ANTI Midnight Signal visual system */
 :root {
   --bg-color: #080d17;
   --sidebar-bg: #090f1b;
@@ -2744,7 +2744,7 @@ input:checked + .slider:before {
 }
 
 /* ---------------------------------------------------------
-   VIBE Midnight Signal polish: shared surfaces and accents
+   ANTI Midnight Signal polish: shared surfaces and accents
    --------------------------------------------------------- */
 body {
   background:
