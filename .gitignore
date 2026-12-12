@@ -1,0 +1,10 @@
+node_modules/
+dist/
+bin/
+__pycache__/
+*.pyc
+*.conf
+test_log.txt
+test_out.txt
+.DS_Store
+Thumbs.db

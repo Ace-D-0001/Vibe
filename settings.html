@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIBE — VIBE Integrates BDIX Effortlessly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img src="icon.png" alt="VIBE Logo" class="app-logo">
+        <div class="sidebar-title-group">
+          <h2>VIBE</h2>
+          <span class="sidebar-tagline">BDIX &amp; Cloud</span>
+        </div>
+      </div>
+      <nav class="nav-menu">
+        <button class="nav-tab active" data-tab="remotes" id="tab-remotes">
+          <span class="nav-tab-icon">🖥️</span> Dashboard
+        </button>
+        <button class="nav-tab" data-tab="guide" id="tab-guide">
+          <span class="nav-tab-icon">📖</span> Guide
+        </button>
+        <button class="nav-tab" data-tab="backup" id="tab-backup">
+          <span class="nav-tab-icon">💾</span> Backup & Restore
+        </button>
+        <button class="nav-tab" data-tab="general" id="tab-general">
+          <span class="nav-tab-icon">⚙️</span> Settings
+        </button>
+        <button class="nav-tab" data-tab="about" id="tab-about">
+          <span class="nav-tab-icon">ℹ️</span> About
+        </button>
+      </nav>
+      <div class="version-info" id="rclone-version-badge">
+        Rclone: Checking...
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content">
+      
+      <!-- Dashboard Section (Default) -->
+      <section class="tab-content active" id="content-remotes">
+        <div class="dashboard-header-row">
+          <div>
+            <h1>Peered Servers &amp; Cloud Mounts</h1>
+            <p class="section-desc">Tap into BDIX FTP streaming servers and cloud drives in one click.</p>
+          </div>
+          <div class="dashboard-header-actions">
+            <button class="btn btn-ftp-accent" id="btn-one-click-ftp" title="Scan your ISP network for reachable Sam Online, Circle FTP, FTPBD & BDIX servers">⚡ One-Click FTP</button>
+            <button class="btn btn-primary btn-add-new-remote" id="btn-add-remote">+ Add Remote</button>
+          </div>
+        </div>
+
+        <!-- Quick Status Overview Panel -->
+        <div class="dashboard-overview-panel">
+          <div class="overview-stat-card">
+            <span class="overview-stat-label">Total Remotes</span>
+            <span class="overview-stat-value" id="stat-total-remotes">0</span>
+          </div>
+          <div class="overview-stat-card">
+            <span class="overview-stat-label">Active Mounts</span>
+            <span class="overview-stat-value" id="stat-active-mounts">0</span>
+          </div>
+          <div class="overview-stat-card">
+            <span class="overview-stat-label">Watched Folders</span>
+            <span class="overview-stat-value" id="stat-active-watchers">0</span>
+          </div>
+          <div class="overview-stat-card">
+            <span class="overview-stat-label">Driver Support</span>
+            <span class="overview-stat-value" id="stat-driver-status">Checking</span>
+          </div>
+        </div>
+
+        <div class="always-mount-warning landing-always-mount-warning" id="dashboard-always-mount-warning">
+          <strong>Warning (Always Mount):</strong> Auto-mounting remotes at startup or wake can slow startup, use background RAM, and keep WinFsp handles open. If a remote is unreachable (different network/VPN, ISP/BDIX down, sleeping PC, or cloud outage), mounting may keep retrying and Windows Explorer/File Explorer can become slow or hang. Use per-remote <em>Always Mount</em> only for drives you actually need.
+        </div>
+
+        <!-- Dashboard Search, Filters & Quick Actions Toolbar -->
+        <div class="dashboard-toolbar">
+          <div class="dashboard-search-wrap">
+            <input type="text" id="dashboard-search-input" placeholder="Search remotes...">
+          </div>
+          <div class="dashboard-filter-pills" id="dashboard-filter-pills">
+            <button type="button" class="filter-pill active" data-filter="all">All</button>
+            <button type="button" class="filter-pill" data-filter="mounted">Mounted</button>
+            <button type="button" class="filter-pill" data-filter="disconnected">Disconnected</button>
+          </div>
+          <div class="dashboard-batch-actions">
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-open-ring-folder" title="Open your VIBE mounted drives folder in Windows File Explorer">Open VIBE Folder</button>
+            <button type="button" class="btn btn-secondary btn-compact btn-danger-subtle" id="btn-disconnect-all" disabled title="Unmount and stop all active remotes">Disconnect All</button>
+          </div>
+        </div>
+
+        <div class="remotes-dashboard scrollable" id="remotes-list-container">
+          <!-- Dynamically populated remote cards -->
+          <div class="loading-state">Loading remotes...</div>
+        </div>
+      </section>
+
+      <!-- Visual User Guide Section -->
+      <section class="tab-content scrollable" id="content-guide">
+        <h1>Quick Start Guide</h1>
+        <p class="section-desc">Everything you need to connect, mount, and browse your cloud &amp; BDIX drives in under a minute.</p>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 1</div>
+            <h3>⚡ One-Click FTP (Sam Online, FTPBD, Circle FTP)</h3>
+            <p>Click <strong>⚡ One-Click FTP</strong> on the Dashboard. VIBE automatically scans your ISP network, detects reachable BDIX categories, enables SSL bypass when needed, and mounts them with a single click.</p>
+            <img src="docs/images/one-click-ftp.png" alt="One-Click FTP Discovery Modal" class="guide-screenshot" onerror="this.style.display='none'">
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 2</div>
+            <h3>📂 Find Mounted Drives in File Explorer's Navigation Pane</h3>
+            <p>Mounted drives appear directly inside <strong>VIBE</strong> in the left sidebar (<strong>Navigation Pane</strong>) of Windows File Explorer — just like OneDrive and Google Drive! Expand <strong>VIBE</strong> to browse and stream movies or files natively.</p>
+            <img src="docs/images/navigation-pane.svg" alt="Windows File Explorer Navigation Pane with VIBE" class="guide-screenshot">
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 3</div>
+            <h3>Add Google Drive</h3>
+            <p>Click <strong>+ Add Remote</strong>, enter a name (e.g. <code>my-gdrive</code>), and pick <strong>Google Drive</strong>.</p>
+            <ol class="guide-steps-list">
+              <li><strong>Client ID/Secret (optional):</strong> leave blank to use rclone's default app. If Google blocks or rate-limits it, create your own OAuth client in Google Cloud Console and paste the values.</li>
+              <li><strong>Scope:</strong> choose <code>drive</code> for full access (recommended) or a read-only scope for browsing/streaming only.</li>
+              <li>Click <strong>Authorize in Browser</strong> next to <em>token</em>. Sign in and grant access; VIBE auto-fills the token.</li>
+              <li>Click <strong>Save Configuration</strong>, then <strong>Test</strong>, then <strong>Mount Drive</strong>.</li>
+            </ol>
+            <p class="hint" style="margin-top:8px;">Tip: for Shared Drives (Team Drives), set the shared-drive option in advanced rclone config if needed.</p>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 4</div>
+            <h3>Add OneDrive</h3>
+            <p>Click <strong>+ Add Remote</strong>, enter a name (e.g. <code>my-onedrive</code>), and pick <strong>OneDrive</strong>.</p>
+            <ol class="guide-steps-list">
+              <li><strong>Account type/region:</strong> pick the correct type when prompted (Personal, Business, SharePoint). Most personal accounts work with defaults.</li>
+              <li><strong>Client ID/Secret (optional):</strong> leave blank for rclone's default, or use your own Microsoft app credentials for better reliability.</li>
+              <li>Click <strong>Authorize in Browser</strong> next to <em>token</em>, sign in, approve access, and let VIBE capture the token.</li>
+              <li>Click <strong>Save Configuration</strong>, then <strong>Test</strong>, then <strong>Mount Drive</strong>.</li>
+            </ol>
+            <p class="hint" style="margin-top:8px;">Tip: if your org uses MFA/conditional access, complete the full browser sign-in; the token must be saved before mounting.</p>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 5</div>
+            <h3>Add Dropbox</h3>
+            <p>Click <strong>+ Add Remote</strong>, enter a name (e.g. <code>my-dropbox</code>), and pick <strong>Dropbox</strong>.</p>
+            <ol class="guide-steps-list">
+              <li><strong>Client ID/Secret (optional):</strong> leave blank to use rclone's default Dropbox app, or provide your own Dropbox app keys.</li>
+              <li>Click <strong>Authorize in Browser</strong> next to <em>token</em>, sign in to Dropbox, and approve access.</li>
+              <li>After the token auto-fills, click <strong>Save Configuration</strong>.</li>
+              <li>Use <strong>Test</strong> to verify, then <strong>Mount Drive</strong>.</li>
+            </ol>
+            <p class="hint" style="margin-top:8px;">Tip: for Dropbox Business/team folders, make sure the authorized account has permission to the target space.</p>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 6</div>
+            <h3>Add WebDAV / Custom HTTP</h3>
+            <p>Click <strong>+ Add Remote</strong>, enter a name, then pick <strong>WebDAV</strong> (or <strong>Other / Custom -> http</strong> for plain HTTP directory listings).</p>
+            <ol class="guide-steps-list">
+              <li><strong>URL:</strong> paste the full endpoint (example Nextcloud: <code>https://host/remote.php/dav/files/USERNAME/</code>).</li>
+              <li><strong>Vendor:</strong> select the closest match (Nextcloud/Owncloud/SharePoint/etc.) when available.</li>
+              <li><strong>User &amp; Password:</strong> enter credentials. If 2FA is enabled, use an app password/token.</li>
+              <li>For self-signed/expired HTTPS certs (common on LAN/BDIX), enable <strong>Ignore SSL Certificate Errors</strong>.</li>
+              <li>Click <strong>Save Configuration</strong>, then <strong>Test</strong>, then <strong>Mount Drive</strong>.</li>
+            </ol>
+            <p class="hint" style="margin-top:8px;">Note: WebDAV is usually read/write. Plain HTTP directory remotes are read-only and only work with real directory listings (not media portal web apps like Emby/Jellyfin login pages).</p>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-step-badge">Step 7</div>
+            <h3>🛠️ Manage, Test &amp; Troubleshoot</h3>
+            <p>Use the Dashboard search bar and status filters to manage many remotes effortlessly.</p>
+            <ul class="guide-steps-list">
+              <li><strong>Test</strong> — verifies connectivity and shows clear SSL/auth hints.</li>
+              <li><strong>Logs</strong> — opens live rclone output for diagnostics.</li>
+              <li><strong>Open Folder</strong> / <strong>▶ Play</strong> — browse the mounted drive or play videos directly (VLC/MPV).</li>
+              <li><strong>Disconnect All</strong> — cleanly unmounts and stops every active remote.</li>
+            </ul>
+            <img src="docs/images/dashboard.png" alt="VIBE Dashboard Overview" class="guide-screenshot" onerror="this.style.display='none'">
+          </div>
+        </div>
+      </section>
+
+      <!-- Backup & Restore Section -->
+      <section class="tab-content" id="content-backup">
+        <h1>Backup & Restore</h1>
+        <p class="section-desc">Backup your local `rclone.conf` file to a remote cloud directory, or restore it onto another machine.</p>
+        
+        <div class="settings-group">
+          <div class="backup-card">
+            <div class="setting-item">
+              <label for="backup-profile-select">Select Target Remote Profile</label>
+              <select id="backup-profile-select" class="styled-select">
+                <option value="">-- Load remotes... --</option>
+              </select>
+              <span class="hint">Select the cloud storage remote to backup/restore.</span>
+            </div>
+
+            <div class="button-row" style="margin-top: 25px;">
+              <button class="btn btn-secondary" id="btn-backup-config" disabled>Backup rclone.conf</button>
+              <button class="btn btn-primary" id="btn-restore-config" disabled>Restore rclone.conf</button>
+            </div>
+
+            <div class="backup-notes" style="margin-top: 20px;">
+              <h4>How it works:</h4>
+              <ul>
+                <li><strong>Backup:</strong> Copies your local `rclone.conf` to the selected remote mount under the file `.rclone.conf`.</li>
+                <li><strong>Restore:</strong> Downloads `.rclone.conf` from the selected remote root and overwrites your current local config file.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Unified System Settings Section -->
+      <section class="tab-content" id="content-general">
+        <h1>System Settings</h1>
+        <p class="section-desc">Configure directory paths, checking intervals, and system parameters.</p>
+        
+        <div class="settings-group">
+          <div class="setting-item">
+            <label for="prefkey001-rconfig-file-path">Rclone Config Path</label>
+            <div class="input-with-action">
+              <input type="text" id="prefkey001-rconfig-file-path" placeholder="C:\Users\username\vibe\rclone.conf">
+              <button type="button" class="btn btn-secondary" id="btn-browse-config">Browse...</button>
+            </div>
+            <span class="hint">Absolute path to your rclone.conf configuration file.</span>
+          </div>
+
+          <div class="setting-item">
+            <label for="prefkey0011-rconfig-password">Config File Password</label>
+            <input type="password" id="prefkey0011-rconfig-password" placeholder="Leave empty if not password protected">
+            <span class="hint">Enter password if your rclone config is encrypted.</span>
+          </div>
+
+          <div class="setting-item">
+            <label for="prefkey002-base-mount-path">Base Mount Path</label>
+            <div class="input-with-action">
+              <input type="text" id="prefkey002-base-mount-path" placeholder="C:\Users\username\vibe">
+              <button type="button" class="btn btn-secondary" id="btn-browse-mount">Browse...</button>
+            </div>
+            <span class="hint">Folder where cloud remotes will be mounted (also linked to VIBE in File Explorer's Navigation Pane).</span>
+          </div>
+
+          <div class="setting-item">
+            <label for="prefkey0051-check-interval">Check Interval (Minutes)</label>
+            <input type="number" id="prefkey0051-check-interval" min="1" max="999">
+            <span class="hint">How often to compare local and remote changes for watched folders.</span>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Show VIBE in File Explorer Navigation Pane</span>
+                <input type="checkbox" id="prefkey014-explorer-nav-pane">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Pin Mounted Drives to Quick Access</span>
+                <input type="checkbox" id="prefkey015-pin-quick-access">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Run at System Startup</span>
+                <input type="checkbox" id="prefkey0052-run-at-startup">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Sync on Watch Start</span>
+                <input type="checkbox" id="prefkey006-autosync">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Always Mount All Remotes</span>
+                <input type="checkbox" id="prefkey017-always-mount">
+                <span class="slider"></span>
+              </label>
+              <span class="hint">On startup (and after sleep/wake), mount every configured remote automatically. Use with caution (see warning below).</span>
+            </div>
+            <div class="setting-col">
+              <!-- spacer -->
+            </div>
+          </div>
+          <div class="always-mount-warning" id="always-mount-warning">
+            <strong>Warning (Always Mount):</strong> Mounting every remote at startup/wake can slow boot, use extra RAM/CPU, and make File Explorer sluggish. Unreachable remotes (BDIX/ISP servers on another network/VPN, sleeping PCs, or offline cloud drives) may keep retrying and cause mount errors or long hangs. Prefer per-remote <em>Always Mount</em>/auto-mount for only the drives you actually need.
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Streaming-Optimized Mount Preset (HTTP/BDIX)</span>
+                <input type="checkbox" id="prefkey016-streaming-preset">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Debug Log Mode</span>
+                <input type="checkbox" id="prefkey013-debug-mode">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col" style="display: flex; align-items: center;">
+              <button type="button" class="btn btn-secondary" id="btn-sync-nav-pane" style="width: 100%;">Refresh File Explorer Sidebar</button>
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- Collapsible WinFsp Driver Section -->
+        <details class="advanced-settings-details">
+          <summary class="advanced-settings-summary">
+            <div class="summary-text">
+              <span class="summary-title">WinFsp Driver Integration</span>
+              <span class="summary-desc">Required to mount remote cloud drives as local virtual folders.</span>
+            </div>
+          </summary>
+          <div class="advanced-settings-content" style="padding-top: 15px;">
+            <div class="winfsp-status-card" id="winfsp-status-box">
+              <div class="status-indicator" id="winfsp-status-indicator"></div>
+              <div class="status-details">
+                <h3 id="winfsp-status-title">Checking WinFsp...</h3>
+                <p id="winfsp-status-desc">Validating system drivers.</p>
+              </div>
+            </div>
+            
+            <div class="action-card" id="winfsp-install-card" style="display: none; margin-top: 15px;">
+              <h3>Install Bundled WinFsp</h3>
+              <p>We detected that WinFsp is not installed on your system. You can trigger the bundled installer below.</p>
+              <button class="btn btn-primary" id="btn-install-winfsp" style="margin-top: 15px;">Launch WinFsp Installer</button>
+              <span class="hint" style="margin-top: 8px; display: block;">Note: This will request Windows Administrator privileges (UAC prompt).</span>
+            </div>
+
+            <div class="action-card success-card" id="winfsp-ready-card" style="display: none; margin-top: 15px;">
+              <h3>Drive Mount Support is Ready</h3>
+              <p>WinFsp is fully installed. You can mount your cloud remotes directly as virtual drives.</p>
+            </div>
+          </div>
+        </details>
+
+        <!-- Collapsible Ignore Patterns Section -->
+        <details class="advanced-settings-details" style="margin-top: 15px;">
+          <summary class="advanced-settings-summary">
+            <div class="summary-text">
+              <span class="summary-title">Ignored Patterns</span>
+              <span class="summary-desc">Exclude temporary files or directories from being watched and synced.</span>
+            </div>
+          </summary>
+          <div class="advanced-settings-content" style="padding-top: 15px;">
+            <div class="setting-item">
+              <label for="prefkey003-ignore-patterns">Ignore Patterns Regex List</label>
+              <textarea id="prefkey003-ignore-patterns" rows="5" placeholder="e.g. \.tmp, \.log, ~lock"></textarea>
+              <span class="hint">Regular expressions (comma-separated) for folders/files to exclude from syncing.</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- Collapsible Raw Commands Section -->
+        <details class="advanced-settings-details" style="margin-top: 15px;">
+          <summary class="advanced-settings-summary">
+            <div class="summary-text">
+              <span class="summary-title">Advanced Rclone Commands</span>
+              <span class="summary-desc">Direct command lines invoked by the application. (Edit with caution!)</span>
+            </div>
+          </summary>
+          <div class="advanced-settings-content scrollable" style="padding-top: 15px; max-height: 300px; overflow-y: auto;">
+            <div class="settings-group">
+              <div class="setting-item">
+                <label for="prefkey0061-list-remotes">List Remotes Command</label>
+                <input type="text" id="prefkey0061-list-remotes">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey010-rclone-mount">Mount Command</label>
+                <input type="text" id="prefkey010-rclone-mount">
+                <span class="hint">Use %profile for profile name, %source for mount path. Do not use --daemon.</span>
+              </div>
+              <div class="setting-item">
+                <label for="prefkey011-rclone-sync">Sync Command</label>
+                <input type="text" id="prefkey011-rclone-sync">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey007-rclone-copy">Copy Command (Watch Mode)</label>
+                <input type="text" id="prefkey007-rclone-copy">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey0111-rclone-check">Check Match Command</label>
+                <input type="text" id="prefkey0111-rclone-check">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey0112-rclone-copyto">Copy File Command</label>
+                <input type="text" id="prefkey0112-rclone-copyto">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey008-rclone-purge">Delete Directory Command</label>
+                <input type="text" id="prefkey008-rclone-purge">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey009-rclone-delete">Delete File Command</label>
+                <input type="text" id="prefkey009-rclone-delete">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey0113-rclone-config">Config Terminal Command</label>
+                <input type="text" id="prefkey0113-rclone-config">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey0115-rclone-reconnect">Reconnect Config Command</label>
+                <input type="text" id="prefkey0115-rclone-reconnect">
+              </div>
+              <div class="setting-item">
+                <label for="prefkey0114-rclone-delete">Delete Config Command</label>
+                <input type="text" id="prefkey0114-rclone-delete">
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- About Section -->
+      <section class="tab-content" id="content-about">
+        <h1>About VIBE</h1>
+        <div class="about-container">
+          <div class="about-logo-area">
+            <img src="icon.png" alt="VIBE Logo" class="about-logo">
+            <h2>VIBE</h2>
+            <p class="about-ver" id="app-version">VIBE Integrates BDIX Effortlessly • v1.0.0</p>
+          </div>
+          
+          <div class="about-details">
+            <p><strong>VIBE</strong> (<em>VIBE Integrates BDIX Effortlessly</em>) lets you discover, mount, and stream your ISP's BDIX/FTP media servers (Sam Online, DhakaFlix, FTPBD, Circle FTP) and cloud drives seamlessly inside Windows File Explorer's Navigation Pane.</p>
+            
+            <h3>License</h3>
+            <p>Released under the MIT License.</p>
+
+            <h3>Core Features</h3>
+            <ul>
+              <li>One-click WinFsp virtual drive mounting in Windows Explorer.</li>
+              <li>Built-in connection tester with SSL/TLS error diagnostics.</li>
+              <li>Chokidar recursive file watcher for automatic two-way folder syncing.</li>
+              <li>Per-remote SSL bypass for self-signed or expired HTTPS servers.</li>
+              <li>In-app live event log viewer and configuration backup/restore.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Footer Actions (shown only on Settings tab) -->
+  <footer class="footer-actions" id="settings-footer" style="display: none;">
+    <div class="footer-left">
+      <button class="btn btn-link" id="btn-reset-settings">Reset to Defaults</button>
+    </div>
+    <div class="footer-right">
+      <span class="unsaved-indicator" id="unsaved-settings-badge" style="display: none;">Unsaved changes</span>
+      <button class="btn btn-primary" id="btn-save-settings">Save Settings</button>
+    </div>
+  </footer>
+
+  <!-- Full-Window Remote Configuration Editor Modal -->
+  <div class="wizard-modal" id="config-editor-modal" style="display: none;">
+    <div class="wizard-content editor-content">
+      <div class="wizard-header">
+        <div>
+          <h2 id="editor-title">Remote Config Editor</h2>
+          <span class="wizard-step-indicator" id="editor-subtitle">Create a new connection</span>
+        </div>
+      </div>
+
+      <!-- Editor Form Container -->
+      <div class="editor-form-scroll scrollable" style="flex: 1; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; gap: 20px;">
+        <!-- Identity Fields (Name & Type Selector) -->
+        <div class="settings-group">
+          <div class="setting-item">
+            <label for="editor-remote-name">Remote Name</label>
+            <input type="text" id="editor-remote-name" placeholder="e.g. my-google-drive or media-server" pattern="[a-zA-Z0-9_\-]+" required>
+            <span class="hint">Use letters, numbers, dashes, and underscores only. No spaces.</span>
+          </div>
+
+          <div class="setting-item" id="ssl-bypass-container">
+            <label class="switch-label">
+              <span class="switch-text">Ignore SSL Certificate Errors</span>
+              <input type="checkbox" id="editor-remote-skip-ssl">
+              <span class="slider"></span>
+            </label>
+            <span class="hint">Enable this for self-signed or expired HTTPS/WebDAV/FTP servers (passes <code>--no-check-certificate</code>).</span>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Always Mount (Startup &amp; Reconnect)</span>
+                <input type="checkbox" id="editor-remote-auto-mount">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-col">
+              <label class="switch-label">
+                <span class="switch-text">Streaming Mode (Fast Seeking)</span>
+                <input type="checkbox" id="editor-remote-streaming-mode">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="always-mount-warning" id="editor-always-mount-warning" style="display:none;">
+            <strong>Always Mount warning:</strong> Keeping this drive mounted 24/7 uses background RAM and keeps WinFsp handles open. If the server is unreachable (different network/VPN, ISP/BDIX down, or cloud outage), Windows Explorer can become slow or hang when opening the mount.
+          </div>
+          
+          <div class="setting-item">
+            <label style="margin-bottom: 5px; display: block;">Select Storage Provider</label>
+            <!-- Visual Provider Grid -->
+            <div class="provider-grid" id="provider-visual-grid">
+              <div class="provider-card" data-type="drive">
+                <div class="provider-card-icon provider-icon-drive"></div>
+                <span class="provider-card-label">Google Drive</span>
+              </div>
+              <div class="provider-card" data-type="onedrive">
+                <div class="provider-card-icon provider-icon-onedrive"></div>
+                <span class="provider-card-label">OneDrive</span>
+              </div>
+              <div class="provider-card" data-type="dropbox">
+                <div class="provider-card-icon provider-icon-dropbox"></div>
+                <span class="provider-card-label">Dropbox</span>
+              </div>
+              <div class="provider-card" data-type="sftp">
+                <div class="provider-card-icon provider-icon-sftp"></div>
+                <span class="provider-card-label">SFTP Server</span>
+              </div>
+              <div class="provider-card" data-type="s3">
+                <div class="provider-card-icon provider-icon-s3"></div>
+                <span class="provider-card-label">Amazon S3</span>
+              </div>
+              <div class="provider-card" data-type="mega">
+                <div class="provider-card-icon provider-icon-mega"></div>
+                <span class="provider-card-label">MEGA</span>
+              </div>
+              <div class="provider-card" data-type="ftp">
+                <div class="provider-card-icon provider-icon-ftp"></div>
+                <span class="provider-card-label">FTP Server</span>
+              </div>
+              <div class="provider-card" data-type="webdav">
+                <div class="provider-card-icon provider-icon-webdav"></div>
+                <span class="provider-card-label">WebDAV</span>
+              </div>
+              <div class="provider-card" data-type="custom" id="provider-card-custom">
+                <div class="provider-card-icon provider-icon-custom"></div>
+                <span class="provider-card-label">Other / Custom</span>
+              </div>
+            </div>
+            <!-- Searchable Custom Provider Selector (visible when 'Other / Custom' is selected) -->
+            <div class="setting-item custom-provider-box" id="custom-provider-select-container" style="display: none; margin-top: 12px;">
+              <label for="custom-provider-search">Find a Provider</label>
+              <input type="text" id="custom-provider-search" placeholder="Type to filter (e.g. http, smb, b2, local)...">
+              <select id="custom-provider-select" class="styled-select" style="margin-top: 8px;">
+                <option value="">-- Choose a provider type (e.g. http, smb, local) --</option>
+              </select>
+            </div>
+            <!-- Programmatic text input synced with visual grid (retains testing compatibility) -->
+            <input type="text" id="editor-remote-type" style="position: absolute; opacity: 0; pointer-events: none; height: 0; width: 0; margin: 0; padding: 0;" required>
+          </div>
+        </div>
+
+        <!-- Dynamic Form Fields Container -->
+        <div id="dynamic-form-fields" style="display: flex; flex-direction: column; gap: 20px;">
+          <!-- Dynamically generated fields will be rendered here -->
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="button-row wizard-actions" style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+        <button class="btn btn-secondary" id="btn-editor-cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-editor-save" disabled>Save Configuration</button>
+      </div>
+
+      <!-- OAuth Waiting Overlay -->
+      <div class="oauth-overlay" id="oauth-waiting-overlay" style="display: none;">
+        <div class="oauth-waiting-card">
+          <div class="spinner"></div>
+          <h3>Waiting for Browser Authorization</h3>
+          <p id="oauth-overlay-instruction">A web browser page should open automatically. If not, click below:</p>
+          <button class="btn btn-primary" id="btn-overlay-open-browser" style="margin-bottom: 10px;">Open Browser Page</button>
+          <div class="oauth-status-sub">Please log in to your account. The application will automatically catch the response and fill the token once done.</div>
+          <button class="btn btn-secondary" id="btn-overlay-cancel" style="margin-top: 15px; width: 100%;">Cancel Authorization</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Window One-Click FTP Discovery Modal -->
+  <div class="wizard-modal" id="one-click-ftp-modal" style="display: none;">
+    <div class="wizard-content ftp-modal-content">
+      <div class="wizard-header">
+        <div>
+          <h2>⚡ One-Click FTP</h2>
+          <span class="wizard-step-indicator">Find & mount reachable Sam Online, Circle FTP, FTPBD & BDIX servers in one click</span>
+        </div>
+      </div>
+
+      <!-- Custom URL Quick Probe & Category Filter -->
+      <div class="ftp-custom-probe">
+        <input type="text" id="ftp-category-search" placeholder="Filter categories (e.g. 1080p, Hindi, Anime, Series)..." style="max-width: 280px;">
+        <input type="text" id="ftp-custom-url-input" placeholder="Or paste custom FTP URL (e.g. http://172.16.50.4/)">
+        <button class="btn btn-secondary" id="btn-ftp-probe-custom">Probe URL</button>
+      </div>
+
+      <!-- Scan Summary & Batch Actions -->
+      <div class="ftp-toolbar">
+        <span class="ftp-status-summary" id="ftp-scan-summary">Ready to scan your network...</span>
+        <div class="ftp-toolbar-actions">
+          <button class="btn btn-secondary btn-compact" id="btn-ftp-import" title="Import custom FTP servers from a JSON file">Import JSON</button>
+          <button class="btn btn-secondary btn-compact" id="btn-ftp-export" title="Export your FTP server list to share with friends">Export JSON</button>
+          <button class="btn btn-secondary btn-compact" id="btn-ftp-rescan">Rescan</button>
+          <button class="btn btn-primary btn-compact" id="btn-ftp-mount-all" disabled>Mount All Ready</button>
+        </div>
+      </div>
+
+      <!-- Results List -->
+      <div class="ftp-results-list scrollable" id="ftp-scan-results">
+        <div class="loading-state">Scanning your network for reachable FTP servers...</div>
+      </div>
+
+      <!-- Footer -->
+      <div class="button-row wizard-actions" style="border-top: 1px solid var(--border-color); padding-top: 15px; justify-content: space-between; align-items: center;">
+        <label class="ftp-offline-toggle">
+          <input type="checkbox" id="ftp-show-offline">
+          <span>Show unreachable servers</span>
+        </label>
+        <button class="btn btn-primary" id="btn-ftp-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Window In-App Video Picker / Media Browser Modal -->
+  <div class="wizard-modal" id="media-browser-modal" style="display: none;">
+    <div class="wizard-content media-browser-content">
+      <div class="wizard-header">
+        <div>
+          <h2 id="media-browser-title">▶ Choose a Video to Play</h2>
+          <span class="wizard-step-indicator" id="media-browser-path">/</span>
+        </div>
+      </div>
+
+      <div class="media-browser-toolbar">
+        <button type="button" class="btn btn-secondary btn-compact" id="btn-media-up" disabled>⬆ Up</button>
+        <input type="text" id="media-browser-search" placeholder="Search movies, episodes, or folders...">
+        <button type="button" class="btn btn-secondary btn-compact" id="btn-media-refresh">Refresh</button>
+      </div>
+
+      <div class="media-browser-list scrollable" id="media-browser-list">
+        <div class="loading-state">Loading files...</div>
+      </div>
+
+      <div class="button-row wizard-actions" style="border-top: 1px solid var(--border-color); padding-top: 15px; justify-content: space-between;">
+        <button type="button" class="btn btn-secondary" id="btn-media-open-explorer">Open in Explorer</button>
+        <button type="button" class="btn btn-primary" id="btn-media-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Window In-App Log Viewer Modal -->
+  <div class="wizard-modal" id="log-viewer-modal" style="display: none;">
+    <div class="wizard-content log-viewer-content">
+      <div class="wizard-header">
+        <div>
+          <h2 id="log-viewer-title">Event Logs</h2>
+          <span class="wizard-step-indicator" id="log-viewer-subtitle">Recent activity & diagnostics</span>
+        </div>
+      </div>
+      <pre class="log-viewer-pre scrollable" id="log-viewer-content">No logs recorded yet.</pre>
+      <div class="button-row wizard-actions" style="border-top: 1px solid var(--border-color); padding-top: 15px; justify-content: space-between;">
+        <div class="button-row" style="gap: 10px;">
+          <button class="btn btn-secondary" id="btn-logs-refresh">Refresh</button>
+          <button class="btn btn-secondary" id="btn-logs-copy">Copy Logs</button>
+          <button class="btn btn-secondary" id="btn-logs-clear">Clear</button>
+        </div>
+        <button class="btn btn-primary" id="btn-logs-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="settings.js"></script>
+</body>
+</html>

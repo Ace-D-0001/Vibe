@@ -1,0 +1,64 @@
+{
+  "name": "rclone-manager-desktop",
+  "version": "1.0.0",
+  "description": "VIBE — VIBE Integrates BDIX Effortlessly (Desktop BDIX & Cloud Streaming Manager)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "electron . --run-tests",
+    "dist": "electron-builder --win nsis"
+  },
+  "keywords": [
+    "rclone",
+    "bdix",
+    "streaming",
+    "ftp",
+    "vibe"
+  ],
+  "author": "VIBE",
+  "license": "ISC",
+  "build": {
+    "appId": "com.vibe.bdix.desktop",
+    "productName": "VIBE",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!bin/**",
+      "!dist/**",
+      "!testHelper.js",
+      "!test_log.txt",
+      "!test_out.txt"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VIBE",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico"
+    }
+  },
+  "dependencies": {
+    "chokidar": "^5.0.0",
+    "electron-store": "^11.0.2"
+  },
+  "devDependencies": {
+    "electron": "^42.2.0",
+    "electron-builder": "^26.18.0"
+  }
+}
