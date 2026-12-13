@@ -6,74 +6,29 @@ const https = require('https');
 const { spawn, spawnSync } = require('child_process');
 const chokidar = require('chokidar');
 const Store = require('electron-store').default;
-
-// Built-in categorized catalog of popular BDIX / HTTP-FTP servers for One-Click FTP
-const BDIX_FTP_CATALOG = [
-  // Sam Online / DhakaFlix — Movies
-  { id: 'sam-english-movies', name: 'English Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/' },
-  { id: 'sam-english-1080p', name: 'English Movies (1080p)', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/' },
-  { id: 'sam-imdb-top250', name: 'IMDb Top-250 Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/IMDb%20Top-250%20Movies/' },
-  { id: 'sam-hindi-movies', name: 'Hindi Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Hindi%20Movies/' },
-  { id: 'sam-south-dubbed', name: 'South-Movie Hindi Dubbed', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/Hindi%20Dubbed/' },
-  { id: 'sam-south-movies', name: 'South Indian Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/SOUTH%20INDIAN%20MOVIES/South%20Movies/' },
-  { id: 'sam-foreign-movies', name: 'Foreign Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Foreign%20Language%20Movies/' },
-  { id: 'sam-kolkata-bangla', name: 'Kolkata Bangla Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/' },
-  { id: 'sam-satyajit-ray', name: 'Satyajit Ray Films', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/Kolkata%20Bangla%20Movies/Satyajit%20Ray%20Films/' },
-  { id: 'sam-animation-movies', name: 'Animation Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies/' },
-  { id: 'sam-animation-1080p', name: 'Animation Movies (1080p)', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.14/DHAKA-FLIX-14/Animation%20Movies%20%281080p%29/' },
-  { id: 'sam-3d-movies', name: '3D Movies', group: 'Sam Online (DhakaFlix)', category: 'movies', url: 'http://172.16.50.7/DHAKA-FLIX-7/3D%20Movies/' },
-
-  // Sam Online / DhakaFlix — Series, Shows & Documentaries
-  { id: 'sam-tv-web-series', name: 'TV & WEB Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.12/DHAKA-FLIX-12/TV-WEB-Series/' },
-  { id: 'sam-korean-series', name: 'Korean TV & WEB Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.14/DHAKA-FLIX-14/KOREAN%20TV%20%26%20WEB%20Series/' },
-  { id: 'sam-cartoon-anime', name: 'Cartoon & Anime TV Series', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Anime%20%26%20Cartoon%20TV%20Series/' },
-  { id: 'sam-documentary', name: 'Documentary', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Documentary/' },
-  { id: 'sam-wwe-aew', name: 'WWE & AEW Wrestling', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/WWE%20%26%20AEW%20Wrestling/' },
-  { id: 'sam-awards-shows', name: 'Awards & TV Shows', group: 'Sam Online (DhakaFlix)', category: 'series', url: 'http://172.16.50.10/DHAKA-FLIX-10/Awards%20%26%20TV%20Shows/' },
-
-  // Sam Online / DhakaFlix — Games
-  { id: 'sam-pc-games', name: 'Computer Games (PC)', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/' },
-  { id: 'sam-android-games', name: 'Android Games', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/Android%20Games/' },
-  { id: 'sam-console-games', name: 'Console Games', group: 'Sam Online (DhakaFlix)', category: 'games', url: 'http://172.16.50.8/DHAKA-FLIX-8/Console%20Games/' },
-
-  // Sam Online / DhakaFlix — Software & Tutorials
-  { id: 'sam-software', name: 'Software', group: 'Sam Online (DhakaFlix)', category: 'software', url: 'http://172.16.50.8/DHAKA-FLIX-8/Software/' },
-  { id: 'sam-tutorials', name: 'Tutorial & Training', group: 'Sam Online (DhakaFlix)', category: 'software', url: 'http://172.16.50.10/DHAKA-FLIX-10/Tutorial/' },
-
-  // FTPBD (Business Network)
-  { id: 'ftpbd-tv-series', name: 'English & Foreign TV Series', group: 'FTPBD', category: 'series', url: 'https://server4.ftpbd.net/FTP-4/English-Foreign-TV-Series/' },
-  { id: 'ftpbd-ftp4', name: 'FTP-4 (All Series)', group: 'FTPBD', category: 'series', url: 'https://server4.ftpbd.net/FTP-4/' },
-  { id: 'ftpbd-ftp2', name: 'FTP-2 (English & Foreign Movies)', group: 'FTPBD', category: 'movies', url: 'http://server2.ftpbd.net/FTP-2/' },
-  { id: 'ftpbd-ftp3', name: 'FTP-3 (Hindi, Bangla & South)', group: 'FTPBD', category: 'movies', url: 'http://server3.ftpbd.net/FTP-3/' },
-  { id: 'ftpbd-ftp5', name: 'FTP-5 (Games, Software & Anime)', group: 'FTPBD', category: 'games', url: 'http://server5.ftpbd.net/FTP-5/' },
-
-  // Circle FTP (common ISP endpoints; availability varies by ISP/peering)
-  { id: 'circleftp-main', name: 'Circle FTP (Main)', group: 'Circle FTP', category: 'movies', url: 'http://circleftp.net/' },
-  { id: 'circleftp-ftp2', name: 'Circle FTP 2 (Files)', group: 'Circle FTP', category: 'movies', url: 'http://ftp2.circleftp.net/' },
-  { id: 'circleftp-ftp', name: 'Circle FTP (ftp)', group: 'Circle FTP', category: 'movies', url: 'http://ftp.circleftp.net/' },
-  { id: 'circleftp-index', name: 'Circle FTP Index', group: 'Circle FTP', category: 'movies', url: 'http://index.circleftp.net/' },
-  { id: 'circleftp-index1', name: 'Circle FTP File Node 1', group: 'Circle FTP', category: 'movies', url: 'http://index1.circleftp.net/' },
-  { id: 'circleftp-emby', name: 'Circle FTP Emby/Media', group: 'Circle FTP', category: 'movies', url: 'http://new.circleftp.net/' },
-  { id: 'circleftp-local', name: 'Circle FTP Local Node (15.1.1.1)', group: 'Circle FTP', category: 'movies', url: 'http://15.1.1.1/' },
-
-  // Other BDIX Servers
-  { id: 'icc-ftp', name: 'ICC FTP Server', group: 'Other BDIX', category: 'movies', url: 'http://10.16.100.244/' },
-  { id: 'discovery-cds1', name: 'Discovery FTP (CDS1)', group: 'Other BDIX', category: 'movies', url: 'http://cds1.discoveryftp.net/' },
-  { id: 'discovery-cds2', name: 'Discovery FTP (CDS2)', group: 'Other BDIX', category: 'movies', url: 'http://cds2.discoveryftp.net/' },
-  { id: 'crazyctg-ftp', name: 'CrazyCTG FTP', group: 'Other BDIX', category: 'movies', url: 'http://10.100.100.10/' }
-];
+const crypto = require('crypto');
+const { BDIX_FTP_CATALOG, categorize, safeName, mapLimit } = require('./bdix');
 
 // Normalize raw listing sizes like "979884 KB" / "4.2 GB" into human-readable text
 function humanizeSizeText(sizeText) {
   const m = String(sizeText || '').match(/([\d.]+)\s*(TB|GB|MB|KB|B|G|M|K)\b/i);
   if (!m) return String(sizeText || '').trim();
-  const mult = { TB: 1 << 40, GB: 1 << 30, MB: 1 << 20, KB: 1 << 10, B: 1, G: 1 << 30, M: 1 << 20, K: 1 << 10 }[m[2].toUpperCase()];
+  const mult = { TB: 1024 ** 4, GB: 1 << 30, MB: 1 << 20, KB: 1 << 10, B: 1, G: 1 << 30, M: 1 << 20, K: 1 << 10 }[m[2].toUpperCase()];
   const bytes = parseFloat(m[1]) * mult;
   if (!isFinite(bytes) || bytes <= 0) return String(sizeText).trim();
   if (bytes >= (1 << 30)) return `${(bytes / (1 << 30)).toFixed(2)} GB`;
   if (bytes >= (1 << 20)) return `${(bytes / (1 << 20)).toFixed(1)} MB`;
   if (bytes >= (1 << 10)) return `${Math.round(bytes / (1 << 10))} KB`;
   return `${Math.round(bytes)} B`;
+}
+
+function decodeEntities(text) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return String(text).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) => {
+    if (e[0] !== '#') return named[e.toLowerCase()] ?? all;
+    const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });
 }
 
 // Helper to get binary path
@@ -139,7 +94,9 @@ class RcloneHelper {
     this._mountRcPorts = {}; // local RC API ports per mounted profile for live stats
     this._nextRcPort = 55720;
     this._configMonitor = null;
-    this._activeDownloadTask = null;
+    this._pendingMounts = new Set();
+    this._unmounting = new Set();
+    this._rcPass = crypto.randomBytes(16).toString('hex');
     this._folderInspectCache = new Map();
     this.logs = {}; // In-memory logs per profile
     this.providersCache = null;
@@ -260,7 +217,8 @@ class RcloneHelper {
     if (key === PrefsFields.PREFKEY_RUN_AT_STARTUP) {
       app.setLoginItemSettings({
         openAtLogin: val,
-        path: app.getPath('exe')
+        path: app.getPath('exe'),
+        args: ['--hidden']
       });
     }
   }
@@ -359,7 +317,7 @@ class RcloneHelper {
       let part = cmdParts[i];
 
       for (const [key, val] of Object.entries(replacements)) {
-        part = part.replace(new RegExp(`%${key}`, 'g'), val);
+        part = part.replace(new RegExp(`%${key}\\b`, 'g'), () => val);
       }
 
       if (part === '--password-command' && cmdParts[i+1] === '%pcmd') {
@@ -370,7 +328,7 @@ class RcloneHelper {
       args.push(part);
     }
 
-    if (configPath && fs.existsSync(configPath)) {
+    if (configPath) {
       const isConfigProviders = args.length >= 2 && args[0] === 'config' && args[1] === 'providers';
       if (!isConfigProviders) {
         args.push('--config', configPath);
@@ -557,9 +515,9 @@ class RcloneHelper {
       const args = ['authorize', provider];
       if (clientId) args.push(clientId);
       if (clientSecret) args.push(clientSecret);
-      args.push('--non-interactive');
+      args.push('--auth-no-open-browser');
 
-      this.log('System', `Spawning rclone authorize: ${rcloneExe} ${args.join(' ')}`);
+      this.log('System', `Starting sign-in for ${provider}`);
 
       const child = spawn(rcloneExe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
       this._activeAuthorizeProcess = child;
@@ -590,7 +548,9 @@ class RcloneHelper {
           this._activeAuthorizeProcess = null;
         }
         if (code === 0) {
-          resolve({ success: true, token: stdoutData.trim() });
+          const token = (stdoutData.match(/\{[\s\S]*\}/) || [])[0];
+          if (token) resolve({ success: true, token });
+          else resolve({ success: false, error: 'Sign-in finished but rclone returned no token.' });
         } else {
           this.log('System', `Authorize process error: ${stderrData || 'Exit code ' + code}`);
           resolve({ success: false, error: stderrData.trim() || `Process exited with code ${code}` });
@@ -687,6 +647,7 @@ class RcloneHelper {
   // Mount profile
   mountProfile(profile, onStatusChanged) {
     if (this._activeMounts[profile]) {
+      if (this._pendingMounts.has(profile)) return;
       this.log(profile, 'Already mounted');
       if (onStatusChanged) onStatusChanged(profile, ProfileStatus.MOUNTED, 'Already mounted');
       return;
@@ -765,11 +726,17 @@ class RcloneHelper {
       this.log(profile, 'Streaming-optimized mount preset active (32M read chunks, 64M buffer, 30m dir cache).');
     }
 
+    // Listings made with no_head have unknown file sizes, which breaks seeking
+    if (profileType === 'http') args.push('--http-no-head=false');
+
     // Attach local RC endpoint for live streaming speed stats
     const rcPort = this._nextRcPort++;
     if (this._nextRcPort > 56700) this._nextRcPort = 55720;
     if (!args.includes('--rc')) {
-      args.push('--rc', '--rc-addr', `127.0.0.1:${rcPort}`, '--rc-no-auth');
+      // Password-protected so web pages on this PC cannot drive the control port
+      args.push('--rc', '--rc-addr', `127.0.0.1:${rcPort}`);
+      env.RCLONE_RC_USER = 'anti';
+      env.RCLONE_RC_PASS = this._rcPass;
       this._mountRcPorts[profile] = rcPort;
     }
 
@@ -780,51 +747,60 @@ class RcloneHelper {
     this._activeMounts[profile] = child;
 
     let mounted = false;
+    let lastError = '';
+    this._pendingMounts.add(profile);
+    const markMounted = () => {
+      if (mounted) return;
+      mounted = true;
+      this._pendingMounts.delete(profile);
+      if (onStatusChanged) onStatusChanged(profile, ProfileStatus.MOUNTED, 'Mounted successfully');
+    };
 
     child.stdout.on('data', (data) => {
-      this.log(profile, `[stdout] ${data.toString().trim()}`);
+      const msg = data.toString().trim();
+      this.log(profile, `[stdout] ${msg}`);
+      if (/the service rclone has been started/i.test(msg)) markMounted();
     });
 
     child.stderr.on('data', (data) => {
       const msg = data.toString().trim();
       this.log(profile, `[stderr] ${msg}`);
-      if (msg.toLowerCase().includes('mounted') || msg.toLowerCase().includes('the service rclone has been started')) {
-        if (!mounted) {
-          mounted = true;
-          if (onStatusChanged) onStatusChanged(profile, ProfileStatus.MOUNTED, 'Mounted successfully');
-        }
-      }
+      if (/error|failed|fatal/i.test(msg)) lastError = msg.split(/\r?\n/).pop();
+      if (/the service rclone has been started/i.test(msg)) markMounted();
     });
 
-    child.on('close', (code) => {
+    let closed = false;
+    const onExit = (code, spawnError) => {
+      if (closed) return;
+      closed = true;
       this.log(profile, `Mount process exited with code ${code}`);
       delete this._activeMounts[profile];
       delete this._mountRcPorts[profile];
-      if (onStatusChanged) {
-        if (code === 0 || code === null) {
-          onStatusChanged(profile, ProfileStatus.DISCONNECTED, 'Unmounted successfully');
-        } else {
-          onStatusChanged(profile, ProfileStatus.ERROR, `Mount process terminated unexpectedly (code ${code})`);
-        }
+      this._pendingMounts.delete(profile);
+      const wanted = this._unmounting.delete(profile);
+      if (!onStatusChanged) return;
+      if (!spawnError && (wanted || code === 0)) {
+        onStatusChanged(profile, ProfileStatus.DISCONNECTED, 'Unmounted successfully');
+      } else {
+        onStatusChanged(profile, ProfileStatus.ERROR, spawnError || lastError || `Mount process stopped unexpectedly (code ${code})`);
       }
-    });
+    };
+    child.on('error', (err) => onExit(-1, err.message));
+    child.on('close', (code) => onExit(code));
 
-    // Poll for WinFsp mount point creation instead of blindly assuming success
+    // Wait for WinFsp to create the mount point
     let checks = 0;
     const readyTimer = setInterval(() => {
       checks++;
       if (!this._activeMounts[profile] || mounted) {
         clearInterval(readyTimer);
-        return;
-      }
-      if (fs.existsSync(mountPath)) {
-        mounted = true;
+      } else if (fs.existsSync(mountPath) && process.platform === 'win32') {
         clearInterval(readyTimer);
-        if (onStatusChanged) onStatusChanged(profile, ProfileStatus.MOUNTED, 'Mounted successfully');
-      } else if (checks >= 16) { // 8 seconds fallback
+        markMounted();
+      } else if (checks >= 60) { // 30 seconds
         clearInterval(readyTimer);
-        mounted = true;
-        if (onStatusChanged) onStatusChanged(profile, ProfileStatus.MOUNTED, 'Mount running (check Logs if folder is empty)');
+        lastError = lastError || 'Server did not respond within 30 seconds.';
+        child.kill();
       }
     }, 500);
   }
@@ -912,6 +888,7 @@ class RcloneHelper {
     const child = this._activeMounts[profile];
     if (child) {
       this.log(profile, 'Unmounting drive...');
+      this._unmounting.add(profile);
       if (onStatusChanged) onStatusChanged(profile, ProfileStatus.UNMOUNTING);
       child.kill('SIGTERM');
       setTimeout(() => {
@@ -943,6 +920,10 @@ class RcloneHelper {
     let stderrData = '';
     child.stderr.on('data', (data) => {
       stderrData += data.toString();
+    });
+
+    child.on('error', (err) => {
+      if (onStatusChanged) onStatusChanged(profile, ProfileStatus.ERROR, `Sync failed: ${err.message}`);
     });
 
     child.on('close', (code) => {
@@ -1469,17 +1450,18 @@ class RcloneHelper {
         const analyzeBody = (body, statusCode, latencyMs, finalUrl) => {
           const lower = body.toLowerCase();
           const subLinks = this.extractDirectoryLinks(body, finalUrl, entry.id || 'ftp');
+          const childLinks = subLinks.filter((l) => l.url.startsWith(finalUrl.replace(/[^/]*$/, ''))).length;
           const isDirIndex =
             lower.includes('index of') ||
             lower.includes('_h5ai') ||
             lower.includes('parent directory') ||
             lower.includes('href="../"') ||
-            subLinks.length >= 2;
+            (childLinks >= 3 && !/<form|<input[^>]+password/i.test(lower));
 
           // Reachable page. Only mark "mountable" when it looks like a real directory index.
           // Portals (Emby/Jellyfin/login pages) are online but not mountable via rclone's HTTP remote.
           const looksLikePortal = /emby|jellyfin|login|sign in|signin|password|dashboard|web client/i.test(lower);
-          const likelyDirIndex = isDirIndex || subLinks.length > 0;
+          const likelyDirIndex = isDirIndex;
           return {
             online: true,
             statusCode,
@@ -1847,7 +1829,7 @@ class RcloneHelper {
     }
     return new Promise((resolve) => {
       const req = http.request(
-        { hostname: '127.0.0.1', port, path: '/core/stats', method: 'POST', timeout: 600 },
+        { hostname: '127.0.0.1', port, path: '/core/stats', method: 'POST', timeout: 600, auth: `anti:${this._rcPass}` },
         (res) => {
           let body = '';
           res.on('data', (chunk) => { body += chunk.toString(); });
@@ -1940,6 +1922,125 @@ class RcloneHelper {
     return merged;
   }
 
+  saveScanResults(results) {
+    this.store.set('lastScan', results.map((r) => ({
+      id: r.id, name: r.name, group: r.group, category: r.category, url: r.url,
+      online: !!r.online, mountable: !!r.mountable && !r.authRequired, skipSsl: !!r.skipSsl,
+      subLinks: (r.subLinks || []).slice(0, 30)
+    })));
+  }
+
+  getScanResults() {
+    return this.store.get('lastScan') || [];
+  }
+
+  isConfigEncrypted() {
+    try {
+      const text = fs.readFileSync(this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH), 'utf8');
+      return /RCLONE_ENCRYPT_V\d+:/.test(text);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  runRclone(args) {
+    const { exe, args: full, env } = this.runCmd('rclone');
+    return new Promise((resolve) => {
+      const child = spawn(exe, [...args, ...full], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '';
+      let err = '';
+      child.stdout.on('data', (d) => { out += d; });
+      child.stderr.on('data', (d) => { err += d; });
+      child.on('error', (e) => resolve({ success: false, error: e.message }));
+      child.on('close', (code) => resolve({ success: code === 0, out, error: err.trim() || `Exit code ${code}` }));
+    });
+  }
+
+  // Append remotes for working servers without rewriting what is already in rclone.conf
+  async addServerRemotes(servers) {
+    const configPath = this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
+    const existing = await this.listRemotesWithDetails();
+    const names = new Set(Object.keys(existing));
+    const trim = (u) => String(u || '').replace(/\/+$/, '').toLowerCase();
+    const urls = new Map(Object.entries(existing).map(([n, c]) => [trim(c.url || (c.type === 'ftp' ? `ftp://${c.host}` : '')), n]));
+    const added = [];
+    const already = [];
+    const blocks = [];
+    const options = JSON.parse(this.getSetting(PrefsFields.HIDDENKEY_PROFILE_OPTIONS) || '{}');
+
+    for (const server of servers) {
+      const url = String(server.finalUrl || server.url).replace(/[\r\n]/g, '');
+      const isFtp = /^ftp:/i.test(url);
+      const key = trim(isFtp ? `ftp://${server.ftpHost}` : url);
+      if (urls.has(key)) { already.push(urls.get(key)); continue; }
+
+      const base = safeName(server.id || server.name);
+      let name = base;
+      for (let i = 2; names.has(name); i++) name = `${base}-${i}`;
+
+      const fields = { type: isFtp ? 'ftp' : 'http' };
+      if (isFtp) {
+        const obscured = await this.obscurePassword(server.ftpPass || 'anonymous');
+        Object.assign(fields, { host: server.ftpHost, port: String(server.ftpPort || 21), user: server.ftpUser || 'anonymous', pass: obscured });
+      } else {
+        fields.url = url;
+      }
+
+      if (this.isConfigEncrypted()) {
+        const pairs = Object.entries(fields).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${v}`);
+        const res = await this.runRclone(['config', 'create', name, fields.type, ...pairs, '--no-obscure', '--non-interactive']);
+        if (!res.success) throw new Error(res.error);
+      } else {
+        blocks.push(`[${name}]\n${Object.entries(fields).map(([k, v]) => `${k} = ${v}`).join('\n')}\n`);
+      }
+      names.add(name);
+      urls.set(key, name);
+      added.push(name);
+      if (server.skipSsl) options[name] = { ...options[name], skipSsl: true };
+    }
+
+    if (blocks.length) {
+      fs.mkdirSync(path.dirname(configPath), { recursive: true });
+      let text = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
+      if (text && !text.endsWith('\n')) text += '\n';
+      fs.writeFileSync(configPath, `${text}${text ? '\n' : ''}${blocks.join('\n')}`, 'utf8');
+    }
+    this.setSetting(PrefsFields.HIDDENKEY_PROFILE_OPTIONS, JSON.stringify(options));
+    return { added, existing: already };
+  }
+
+  // Shelves for the Home screen: servers that answered the last scan, split into categories
+  getHomeRows() {
+    const scan = this.getScanResults();
+    const offline = new Set(scan.filter((s) => !s.online).map((s) => s.url));
+    const rows = [];
+    const seen = new Set();
+    const push = (row) => {
+      const key = String(row.url || '').replace(/\/+$/, '');
+      if (!/^https?:/i.test(row.url || '') || seen.has(key)) return;
+      seen.add(key);
+      rows.push(row);
+    };
+
+    const sources = [...this.getCatalogSources('all')];
+    for (const src of sources) {
+      if (offline.has(src.url)) continue;
+      const found = scan.find((s) => s.url === src.url);
+      if (scan.length && !found && src.group !== 'My Remotes' && src.group !== 'My Saved Servers') continue;
+      if (found && !found.mountable) continue;
+      const base = { url: src.url, source: src.group === 'My Remotes' ? src.name : src.group, skipSsl: !!(found && found.skipSsl) };
+      const category = src.category === 'mixed' ? categorize(src.name, src.url) : src.category;
+      if (category === 'mixed' && found && found.subLinks && found.subLinks.length) {
+        for (const sub of found.subLinks) {
+          push({ ...base, url: sub.url, title: sub.name, category: categorize(sub.name, sub.url) });
+        }
+      } else {
+        push({ ...base, title: src.name, category });
+      }
+    }
+    return rows;
+  }
+
   // Scan all built-in + user-saved BDIX / HTTP-FTP servers in parallel
   async scanFtpServers() {
     const customList = this.getCustomFtpServers().map(s => ({ ...s, isCustom: true }));
@@ -1948,9 +2049,8 @@ class RcloneHelper {
       ...customList,
       ...BDIX_FTP_CATALOG.filter(s => !seenUrls.has(s.url))
     ];
-    const results = await Promise.all(
-      combined.map((entry) => this.probeHttpServer(entry, 4000))
-    );
+    const results = await mapLimit(combined, 16, (entry) => this.probeHttpServer(entry, 4000));
+    this.saveScanResults(results);
     return results;
   }
 
@@ -2037,11 +2137,11 @@ class RcloneHelper {
             html = html.replace(/<div id="fallback-hints">[\s\S]*?<\/div>/i, '');
             const entries = [];
             const seen = new Set();
-            const linkRx = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>([^<\n\r]*(?:<[^>]+>[^<\n\r]*){0,6})/gi;
+            const linkRx = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>([^<\n\r]*(?:<(?!a[\s>])[^>]+>[^<\n\r]*){0,6})/gi;
             let m;
             while ((m = linkRx.exec(html)) !== null) {
-              const href = m[1].trim();
-              const rawLabel = m[2].replace(/<[^>]+>/g, '').trim();
+              const href = decodeEntities(m[1].trim());
+              const rawLabel = decodeEntities(m[2].replace(/<[^>]+>/g, '').trim());
               const trailing = (m[3] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
               if (
@@ -2099,22 +2199,12 @@ class RcloneHelper {
 
   // Build dynamic source list for Movies & Series or Games hub from built-in + custom + rclone.conf HTTP remotes
   getCatalogSources(hubType = 'movies') {
-    const inferCat = (name, url) => {
-      const t = `${name} ${url}`.toLowerCase();
-      if (t.includes('game') || t.includes('pc%20games') || t.includes('console') || t.includes('android')) return 'games';
-      if (t.includes('software') || t.includes('tutorial')) return 'software';
-      if (t.includes('series') || t.includes('anime') || t.includes('cartoon') || t.includes('wwe') || t.includes('documentary') || t.includes('show')) return 'series';
-      return 'movies';
-    };
-
     const all = [];
     const seen = new Set();
     const pushIf = (src) => {
       if (!src || !src.url || seen.has(src.url)) return;
-      const cat = src.category || inferCat(src.name, src.url);
-      const match = hubType === 'games'
-        ? (cat === 'games' || cat === 'software')
-        : (cat === 'movies' || cat === 'series');
+      const cat = src.category && src.category !== 'mixed' ? src.category : categorize(src.name, src.url);
+      const match = hubType === 'all' || cat === hubType || (hubType === 'games' && cat === 'software') || (hubType === 'movies' && cat === 'series');
       if (match) {
         seen.add(src.url);
         all.push({ ...src, category: cat });
@@ -2245,13 +2335,14 @@ class RcloneHelper {
 
     const videoExts = /\.(mkv|mp4|avi|mov|webm|m4v|ts|wmv|flv|mpg|mpeg)$/i;
     const imageExts = /\.(jpg|jpeg|png|webp)$/i;
-    const archiveExts = /\.(rar|zip|7z|iso|r\d\d)$/i;
+    const archiveExts = /\.(rar|zip|7z|r\d\d|0\d\d)$/i;
 
     let posterUrl = null;
     const videos = [];
     const archives = [];
     const subFolders = [];
     const otherFiles = [];
+    const installers = [];
 
     for (const e of res.entries) {
       if (e.isDir) {
@@ -2265,6 +2356,8 @@ class RcloneHelper {
         }
       } else if (videoExts.test(e.name)) {
         videos.push({ ...e, ...this.parseMediaTitle(e.name) });
+      } else if (/\.(exe|msi|apk|iso)$/i.test(e.name)) {
+        installers.push({ ...e, sizeText: humanizeSizeText(e.sizeText) });
       } else if (archiveExts.test(e.name)) {
         archives.push({ ...e, sizeText: humanizeSizeText(e.sizeText) });
       } else {
@@ -2304,7 +2397,7 @@ class RcloneHelper {
       );
     }
 
-    const primarySize = humanizeSizeText((videos[0] && videos[0].sizeText) || (archives[0] && archives[0].sizeText) || '');
+    const primarySize = humanizeSizeText((videos[0] && videos[0].sizeText) || (archives[0] && archives[0].sizeText) || (installers[0] && installers[0].sizeText) || '');
     const primaryQuality = (videos[0] && videos[0].quality) || '';
     const hasMultiPartRar = archives.some(a => /\.part\d+\.rar$/i.test(a.name) || /\.r00$/i.test(a.name));
     const hasSeasons = subFolders.length > 0 && videos.length > 0;
@@ -2318,6 +2411,7 @@ class RcloneHelper {
       archives,
       subFolders,
       otherFiles,
+      installers,
       primarySize,
       primaryQuality,
       hasMultiPartRar,
@@ -2333,7 +2427,7 @@ class RcloneHelper {
   }
 
   // Stream an HTTP/HTTPS video URL directly in VLC or MPV (no mount required!)
-  streamUrlInMediaPlayer(mediaUrl, skipSsl = false) {
+  streamUrlInMediaPlayer(mediaUrl, skipSsl = false, nextUrls = []) {
     const player = this.detectMediaPlayer();
     if (!player) {
       return { success: false, fallbackUrl: mediaUrl, error: 'VLC or MPV not found on this PC.' };
@@ -2344,165 +2438,16 @@ class RcloneHelper {
         if (player.name === 'VLC') args.push('--http-no-ssl-verify');
         else if (player.name === 'MPV') args.push('--tls-verify=no');
       }
-      args.push(mediaUrl);
-      spawn(player.path, args, { detached: true, stdio: 'ignore' }).unref();
+      if (player.name === 'MPV') args.push('--save-position-on-quit');
+      // "--" stops any address being read as a player option
+      args.push('--', mediaUrl, ...nextUrls.slice(0, 40));
+      const child = spawn(player.path, args, { detached: true, stdio: 'ignore' });
+      child.on('error', (e) => this.log('System', `Player failed to start: ${e.message}`));
+      child.unref();
       this.log('System', `Streaming "${mediaUrl}" directly in ${player.name}`);
       return { success: true, player: player.name };
     } catch (e) {
       return { success: false, error: e.message };
-    }
-  }
-
-  // Cancel active hub download/unpack task
-  cancelActiveDownloadTask() {
-    if (this._activeDownloadTask) {
-      try { this._activeDownloadTask.kill(); } catch (e) {}
-      this._activeDownloadTask = null;
-      return { success: true };
-    }
-    return { success: false };
-  }
-
-  // Download an HTTP folder/file via rclone on-the-fly HTTP backend and optionally unpack archives
-  startHttpDownloadAndUnpack({ url, isDir, title, destFolder, unpack, deleteArchives, skipSsl }, onProgress) {
-    return new Promise((resolve) => {
-      try {
-        const safeName = (title || 'download').replace(/[<>:"/\\|?*]+/g, ' ').trim() || 'download';
-        const targetDir = path.join(destFolder, safeName);
-        if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
-
-        const rcloneExe = getBinPath('rclone.exe');
-        let args;
-        if (isDir) {
-          const baseUrl = url.endsWith('/') ? url : `${url}/`;
-          const onTheFly = `:http,url=${baseUrl},no_head=true:`;
-          args = ['copy', onTheFly, targetDir, '--transfers', '4', '--retries', '3', '--stats', '1s', '--stats-one-line'];
-        } else {
-          const parsed = new URL(url);
-          const dirUrl = url.slice(0, url.lastIndexOf('/') + 1);
-          const fileName = decodeURIComponent(path.basename(parsed.pathname));
-          const onTheFly = `:http,url=${dirUrl},no_head=true:${fileName}`;
-          args = ['copyto', onTheFly, path.join(targetDir, fileName), '--retries', '3', '--stats', '1s', '--stats-one-line'];
-        }
-        if (skipSsl) args.push('--no-check-certificate');
-
-        this.log('System', `Hub download: ${url} -> ${targetDir}`);
-        const child = spawn(rcloneExe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-        this._activeDownloadTask = child;
-        let stderrData = '';
-
-        child.stderr.on('data', (data) => {
-          const text = data.toString().trim();
-          stderrData += text + '\n';
-          if (onProgress && text) {
-            onProgress({ phase: 'downloading', text: text.split(/\r?\n/).pop() });
-          }
-        });
-
-        child.on('close', async (code) => {
-          if (this._activeDownloadTask === child) this._activeDownloadTask = null;
-          if (code !== 0) {
-            return resolve({ success: false, error: stderrData.trim().split(/\r?\n/).slice(-2).join(' ') || `Canceled or exited (${code})` });
-          }
-
-          if (unpack) {
-            const files = fs.readdirSync(targetDir);
-            const primaryArchive =
-              files.find(f => /\.part0*1\.rar$/i.test(f)) ||
-              files.find(f => /\.rar$/i.test(f)) ||
-              files.find(f => /\.(zip|7z)$/i.test(f));
-
-            if (primaryArchive) {
-              if (onProgress) onProgress({ phase: 'unpacking', text: `Unpacking ${primaryArchive}...` });
-              const archiveFull = path.join(targetDir, primaryArchive);
-              const extractor = this.detectArchiveExtractor();
-              const unpackOk = await new Promise((resUnpack) => {
-                let uChild;
-                if (extractor) {
-                  const uArgs = extractor.type === '7z'
-                    ? ['x', archiveFull, `-o${targetDir}`, '-y']
-                    : ['x', '-y', archiveFull, `${targetDir}\\`];
-                  uChild = spawn(extractor.path, uArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
-                } else if (/\.zip$/i.test(primaryArchive)) {
-                  const escS = archiveFull.replace(/'/g, "''");
-                  const escD = targetDir.replace(/'/g, "''");
-                  uChild = spawn('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${escS}' -DestinationPath '${escD}' -Force`]);
-                } else {
-                  return resUnpack({ ok: false, err: 'Install 7-Zip or WinRAR to unpack .rar/.7z games.' });
-                }
-                this._activeDownloadTask = uChild;
-                uChild.on('close', (uc) => {
-                  if (this._activeDownloadTask === uChild) this._activeDownloadTask = null;
-                  resUnpack({ ok: uc === 0, err: uc === 0 ? '' : `Extractor exited with code ${uc}` });
-                });
-                uChild.on('error', (e) => resUnpack({ ok: false, err: e.message }));
-              });
-
-              if (!unpackOk.ok) {
-                return resolve({ success: true, destination: targetDir, warning: `Downloaded, but unpack failed: ${unpackOk.err}` });
-              }
-
-              if (deleteArchives) {
-                for (const f of files) {
-                  if (/\.(rar|zip|7z|r\d\d)$/i.test(f)) {
-                    try { fs.unlinkSync(path.join(targetDir, f)); } catch (e) {}
-                  }
-                }
-              }
-            }
-          }
-
-          resolve({ success: true, destination: targetDir });
-        });
-
-        child.on('error', (err) => {
-          if (this._activeDownloadTask === child) this._activeDownloadTask = null;
-          resolve({ success: false, error: err.message });
-        });
-      } catch (e) {
-        resolve({ success: false, error: e.message });
-      }
-    });
-  }
-
-  // Locate and launch setup.exe / install.exe or mount .iso inside a downloaded game folder
-  runDownloadedSetup(localFolder) {
-    if (!localFolder || !fs.existsSync(localFolder)) {
-      return { success: false, error: 'Downloaded folder not found.' };
-    }
-    const findFile = (dir, depth = 0) => {
-      if (depth > 2) return null;
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const e of entries) {
-        if (!e.isDirectory() && /^(setup|install).*\.exe$/i.test(e.name)) {
-          return { type: 'exe', path: path.join(dir, e.name) };
-        }
-      }
-      for (const e of entries) {
-        if (!e.isDirectory() && /\.iso$/i.test(e.name)) {
-          return { type: 'iso', path: path.join(dir, e.name) };
-        }
-      }
-      for (const e of entries) {
-        if (e.isDirectory()) {
-          const nested = findFile(path.join(dir, e.name), depth + 1);
-          if (nested) return nested;
-        }
-      }
-      return null;
-    };
-
-    const found = findFile(localFolder);
-    if (!found) {
-      return { success: false, error: 'No setup.exe or .iso found in this folder.' };
-    }
-    if (found.type === 'exe') {
-      spawn(found.path, [], { cwd: path.dirname(found.path), detached: true, stdio: 'ignore' }).unref();
-      return { success: true, launched: path.basename(found.path) };
-    } else {
-      const esc = found.path.replace(/'/g, "''");
-      spawnSync('powershell', ['-NoProfile', '-Command', `Mount-DiskImage -ImagePath '${esc}'`]);
-      return { success: true, launched: `Mounted ${path.basename(found.path)}` };
     }
   }
 

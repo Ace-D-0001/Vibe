@@ -4,58 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANTI — ANTI's Not Technically Illegal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: http: https:; font-src 'self'; connect-src 'self'">
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="netflix.css">
 </head>
 <body>
   <div class="app-container">
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <img src="anti-logo.svg" alt="ANTI Logo" class="app-logo">
-        <div class="sidebar-title-group">
-          <h2>ANTI</h2>
-          <span class="sidebar-tagline">BDIX · MEDIA · CLOUD</span>
-        </div>
-      </div>
-      <nav class="nav-menu">
-        <button class="nav-tab active" data-tab="remotes" id="tab-remotes">
-          <span class="nav-tab-icon">🖥️</span> Dashboard
-        </button>
-        <button class="nav-tab" data-tab="movies" id="tab-movies">
-          <span class="nav-tab-icon">🎬</span> Movies &amp; Series
-        </button>
-        <button class="nav-tab" data-tab="games" id="tab-games">
-          <span class="nav-tab-icon">🎮</span> Games
-        </button>
-        <button class="nav-tab" data-tab="guide" id="tab-guide">
-          <span class="nav-tab-icon">📖</span> Guide
-        </button>
-        <button class="nav-tab" data-tab="backup" id="tab-backup">
-          <span class="nav-tab-icon">💾</span> Backup & Restore
-        </button>
-        <button class="nav-tab" data-tab="general" id="tab-general">
-          <span class="nav-tab-icon">⚙️</span> Settings
-        </button>
-        <button class="nav-tab" data-tab="about" id="tab-about">
-          <span class="nav-tab-icon">ℹ️</span> About
-        </button>
+    <!-- Top Navigation -->
+    <header class="nf-nav" id="nf-nav">
+      <button type="button" class="nf-logo" data-go="home">ANTI</button>
+      <nav class="nf-menu">
+        <button class="nav-tab active" data-tab="home" id="tab-home">Home</button>
+        <button class="nav-tab" data-tab="movies" id="tab-movies">Movies</button>
+        <button class="nav-tab" data-tab="series" id="tab-series">Series</button>
+        <button class="nav-tab" data-tab="games" id="tab-games">Games</button>
+        <button class="nav-tab" data-tab="software" id="tab-software">Software</button>
+        <button class="nav-tab" data-tab="library" id="tab-library">Downloads <span class="nf-count" id="nf-dl-count"></span></button>
+        <button class="nav-tab" data-tab="remotes" id="tab-remotes">Servers</button>
       </nav>
-      <div class="sidebar-footer-meta">
-        <div class="disk-space-info" id="sidebar-disk-space">Free: -- GB</div>
-        <div class="version-info" id="rclone-version-badge">
-          Rclone: Checking...
-        </div>
+      <div class="nf-nav-right">
+        <input type="search" id="nf-search" placeholder="Search titles  (Ctrl+K)">
+        <button type="button" class="nf-btn primary small" id="nf-setup-btn">⚡ One-Tap Setup</button>
+        <details class="nf-more">
+          <summary title="More">☰</summary>
+          <div class="nf-more-menu">
+        <button class="nav-tab" data-tab="general" id="tab-general">Settings</button>
+        <button class="nav-tab" data-tab="backup" id="tab-backup">Backup &amp; Restore</button>
+        <button class="nav-tab" data-tab="guide" id="tab-guide">Guide</button>
+        <button class="nav-tab" data-tab="about" id="tab-about">About</button>
+            <label class="nf-check nf-online" title="Story, rating, cast and screenshots from Cinemeta, Steam and Wikipedia. Titles are sent to them."><input type="checkbox" id="nf-online-details" checked>Online title details</label>
+            <div class="disk-space-info" id="sidebar-disk-space">Free: -- GB</div>
+            <div class="version-info" id="rclone-version-badge">Rclone: Checking...</div>
+          </div>
+        </details>
       </div>
-    </aside>
+    </header>
 
     <!-- Main Content Area -->
     <main class="content">
       
-      <!-- Dashboard Section (Default) -->
-      <section class="tab-content active" id="content-remotes">
+      <section class="tab-content active nf-page" id="content-home"></section>
+      <section class="tab-content nf-page" id="content-movies"></section>
+      <section class="tab-content nf-page" id="content-series"></section>
+      <section class="tab-content nf-page" id="content-games"></section>
+      <section class="tab-content nf-page" id="content-software"></section>
+      <section class="tab-content nf-page" id="content-library"></section>
+      <section class="tab-content nf-page" id="content-search"></section>
+
+      <!-- Servers Section -->
+      <section class="tab-content" id="content-remotes">
         <div class="dashboard-header-row">
           <div>
             <h1>Peered Servers &amp; Cloud Mounts</h1>
@@ -109,148 +106,6 @@
         </div>
       </section>
 
-      <!-- Steam x Netflix: Movies & Series Hub -->
-      <section class="tab-content hub-tab-section" id="content-movies">
-        <div class="hub-topbar">
-          <div class="hub-search-box">
-            <input type="text" id="movies-search-input" placeholder="Search movies, series, year, 1080p...">
-            <span class="hub-kbd">Ctrl+K</span>
-          </div>
-          <div class="hub-topbar-title">Movies &amp; Series</div>
-          <div class="hub-count-badge" id="movies-count-badge">0 titles</div>
-        </div>
-
-        <div class="hub-source-pills scrollable-x" id="movies-source-pills"></div>
-        <div class="hub-subgroups-bar" id="movies-subgroups-bar" style="display: none;"></div>
-
-        <div class="hub-split-body">
-          <div class="hub-stage scrollable" id="movies-stage">
-            <div class="hub-hero-banner" id="movies-hero-banner" style="display: none;">
-              <div class="hub-hero-backdrop" id="movies-hero-backdrop"></div>
-              <div class="hub-hero-content">
-                <span class="hub-hero-tag">FEATURED STREAM</span>
-                <h2 id="movies-hero-title">Select a Source</h2>
-                <p id="movies-hero-meta">Direct BDIX streaming in VLC / MPV with zero mount wait.</p>
-                <div class="hub-hero-actions">
-                  <button type="button" class="btn btn-netflix-cta" id="btn-movies-hero-play">▶ Stream Now</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="poster-grid-2x3" id="movies-poster-grid">
-              <div class="loading-state">Loading Movies &amp; Series from your FTP servers...</div>
-            </div>
-          </div>
-
-          <aside class="inspector-drawer scrollable" id="movies-inspector">
-            <div class="inspector-label">SELECTED</div>
-            <div class="inspector-empty" id="movies-inspector-empty">
-              <div class="inspector-empty-icon">🎬</div>
-              <p>Click any movie or series poster to inspect episodes, stream directly in VLC/MPV, or download.</p>
-            </div>
-            <div class="inspector-detail" id="movies-inspector-detail" style="display: none;">
-              <div class="inspector-head">
-                <div class="inspector-thumb" id="movies-selected-thumb">🎬</div>
-                <div class="inspector-meta">
-                  <h3 id="movies-selected-title">Title</h3>
-                  <div class="inspector-tags" id="movies-selected-tags"></div>
-                  <div class="inspector-size" id="movies-selected-size"></div>
-                </div>
-              </div>
-
-              <div class="inspector-files-section" id="movies-files-section" style="display: none;">
-                <label class="inspector-sub-label">FILES / EPISODES</label>
-                <select id="movies-file-select" class="styled-select"></select>
-              </div>
-
-              <button type="button" class="btn btn-netflix-cta inspector-full-btn" id="btn-movies-stream-now">▶ Stream in VLC / MPV</button>
-
-              <div class="inspector-save-box">
-                <label class="inspector-sub-label">SAVE TO</label>
-                <input type="text" id="movies-save-path" placeholder="C:\Users\...\Downloads\ANTI">
-                <button type="button" class="btn btn-secondary inspector-full-btn" id="btn-movies-change-folder">Change folder...</button>
-                <button type="button" class="btn btn-teal-cta inspector-full-btn" id="btn-movies-download">⬇ Download to PC</button>
-              </div>
-
-              <div class="hub-progress-wrap">
-                <div class="hub-progress-track"><div class="hub-progress-fill" id="movies-progress-fill"></div></div>
-                <div class="hub-progress-status" id="movies-progress-status">Ready</div>
-              </div>
-
-              <div class="inspector-footer-btns">
-                <button type="button" class="btn btn-secondary btn-compact" id="btn-movies-cancel-dl" disabled>Cancel</button>
-                <button type="button" class="btn btn-secondary btn-compact" id="btn-movies-open-dl" disabled>Open folder</button>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- Steam x Netflix: Games Hub -->
-      <section class="tab-content hub-tab-section" id="content-games">
-        <div class="hub-topbar">
-          <div class="hub-search-box">
-            <input type="text" id="games-search-input" placeholder="Search PC, Console & Android games...">
-            <span class="hub-kbd">Ctrl+K</span>
-          </div>
-          <div class="hub-topbar-title">Games &amp; Software</div>
-          <div class="hub-count-badge" id="games-count-badge">0 games</div>
-        </div>
-
-        <div class="hub-source-pills scrollable-x" id="games-source-pills"></div>
-        <div class="hub-subgroups-bar" id="games-subgroups-bar" style="display: none;"></div>
-
-        <div class="hub-split-body">
-          <div class="hub-stage scrollable" id="games-stage">
-            <div class="poster-grid-2x3" id="games-poster-grid">
-              <div class="loading-state">Loading Games from your FTP servers...</div>
-            </div>
-          </div>
-
-          <aside class="inspector-drawer scrollable" id="games-inspector">
-            <div class="inspector-label">SELECTED</div>
-            <div class="inspector-empty" id="games-inspector-empty">
-              <div class="inspector-empty-icon">🎮</div>
-              <p>Select any game to see its size, multi-part RAR archive details, and one-click Download &amp; Unpack.</p>
-            </div>
-            <div class="inspector-detail" id="games-inspector-detail" style="display: none;">
-              <div class="inspector-head">
-                <div class="inspector-thumb" id="games-selected-thumb">🎮</div>
-                <div class="inspector-meta">
-                  <h3 id="games-selected-title">Game Title</h3>
-                  <div class="inspector-tags" id="games-selected-tags"></div>
-                  <div class="inspector-size" id="games-selected-size"></div>
-                </div>
-              </div>
-
-              <div class="inspector-desc" id="games-selected-desc">Multi-stream BDIX download with automatic 7-Zip / WinRAR unpacking.</div>
-
-              <div class="inspector-save-box">
-                <label class="inspector-sub-label">SAVE TO</label>
-                <input type="text" id="games-save-path" placeholder="D:\Games">
-                <button type="button" class="btn btn-secondary inspector-full-btn" id="btn-games-change-folder">Change folder...</button>
-                <label class="ftp-offline-toggle" style="margin: 4px 0;">
-                  <input type="checkbox" id="chk-games-delete-rars">
-                  <span>Delete archive parts after unpack</span>
-                </label>
-                <button type="button" class="btn btn-teal-cta inspector-full-btn" id="btn-games-download-unpack">Download &amp; Unpack</button>
-              </div>
-
-              <div class="hub-progress-wrap">
-                <div class="hub-progress-track"><div class="hub-progress-fill" id="games-progress-fill"></div></div>
-                <div class="hub-progress-status" id="games-progress-status">Ready</div>
-              </div>
-
-              <div class="inspector-footer-btns">
-                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-cancel-dl" disabled>Cancel</button>
-                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-open-dl" disabled>Open folder</button>
-                <button type="button" class="btn btn-secondary btn-compact" id="btn-games-run-setup" disabled style="grid-column: span 2;">Run setup</button>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
       <!-- Visual User Guide Section -->
       <section class="tab-content scrollable" id="content-guide">
         <h1>Quick Start Guide</h1>
@@ -261,7 +116,7 @@
             <div class="guide-step-badge">Step 1</div>
             <h3>⚡ One-Click FTP (Sam Online, FTPBD, Circle FTP)</h3>
             <p>Click <strong>⚡ One-Click FTP</strong> on the Dashboard. ANTI automatically scans your ISP network, detects reachable BDIX categories, enables SSL bypass when needed, and mounts them with a single click.</p>
-            <img src="docs/images/one-click-ftp.png" alt="One-Click FTP Discovery Modal" class="guide-screenshot" onerror="this.style.display='none'">
+            <img src="docs/images/one-click-ftp.png" alt="One-Click FTP Discovery Modal" class="guide-screenshot">
           </div>
 
           <div class="guide-card">
@@ -334,7 +189,7 @@
               <li><strong>Open Folder</strong> / <strong>▶ Play</strong> — browse the mounted drive or play videos directly (VLC/MPV).</li>
               <li><strong>Disconnect All</strong> — cleanly unmounts and stops every active remote.</li>
             </ul>
-            <img src="docs/images/dashboard.png" alt="ANTI Dashboard Overview" class="guide-screenshot" onerror="this.style.display='none'">
+            <img src="docs/images/dashboard.png" alt="ANTI Dashboard Overview" class="guide-screenshot">
           </div>
         </div>
       </section>
@@ -871,8 +726,10 @@
     </div>
   </div>
 
+  <div class="nf-overlay" id="nf-overlay"></div>
   <div class="toast-container" id="toast-container"></div>
 
   <script src="settings.js"></script>
+  <script src="hub.js"></script>
 </body>
 </html>

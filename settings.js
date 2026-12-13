@@ -222,24 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Live streaming speed poller (runs only when >= 1 drive is mounted)
   setInterval(pollLiveMountStats, 2000);
 
-  // Initialize Steam x Netflix Movies & Games Hubs + Free Disk Space + Ctrl+K Search
-  initMediaAndGamesHubs();
   refreshSidebarDiskSpace();
-
-  document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      const activeTab = document.querySelector('.nav-tab.active')?.dataset.tab;
-      const targetInput =
-        activeTab === 'movies' ? document.getElementById('movies-search-input') :
-        activeTab === 'games' ? document.getElementById('games-search-input') :
-        document.getElementById('dashboard-search-input');
-      if (targetInput) {
-        targetInput.focus();
-        targetInput.select();
-      }
-    }
-  });
+  document.querySelector('.nf-logo').addEventListener('click', () => document.getElementById('tab-home').click());
   document.getElementById('btn-editor-cancel').addEventListener('click', () => {
     document.getElementById('config-editor-modal').style.display = 'none';
   });
@@ -470,11 +454,10 @@ function initTabs() {
 
       if (tab.dataset.tab === 'remotes') {
         await loadRemotesDashboard();
-      } else if (tab.dataset.tab === 'movies') {
-        await ensureHubLoaded('movies');
-      } else if (tab.dataset.tab === 'games') {
-        await ensureHubLoaded('games');
       }
+      const more = document.querySelector('.nf-more');
+      if (more) more.open = false;
+      window.scrollTo(0, 0);
     });
   });
 }
@@ -1186,31 +1169,10 @@ async function oneClickAddAndMount(server, triggerBtn = null) {
     triggerBtn.innerText = 'Mounting...';
   }
   try {
-    const safeId = (server.id || 'ftp-server').replace(/[^a-zA-Z0-9_\-]/g, '-');
-    currentConfig[safeId] = {
-      type: 'http',
-      url: server.finalUrl || server.url,
-      no_head: 'true'
-    };
-    const newContent = stringifyINI(currentConfig);
-    const writeRes = await ipcRenderer.invoke('write-config-file', newContent);
-    if (!writeRes.success) {
-      throw new Error(writeRes.error || 'Failed to save remote config');
-    }
-
-    // Persist SSL bypass automatically if detected during probe
-    const optionsRegistryStr = originalSettings['hiddenkey013-profile-options'] || '{}';
-    let optionsRegistry = {};
-    try {
-      optionsRegistry = JSON.parse(optionsRegistryStr);
-    } catch (e) {}
-    if (server.skipSsl) {
-      optionsRegistry[safeId] = { skipSsl: true };
-    } else {
-      delete optionsRegistry[safeId];
-    }
-    await ipcRenderer.invoke('set-setting', { key: 'hiddenkey013-profile-options', val: JSON.stringify(optionsRegistry) });
-    originalSettings['hiddenkey013-profile-options'] = JSON.stringify(optionsRegistry);
+    const added = await ipcRenderer.invoke('add-server', server);
+    if (!added.success) throw new Error(added.error || 'Failed to save remote config');
+    const safeId = added.name;
+    originalSettings = await ipcRenderer.invoke('get-all-settings');
 
     await loadRemotesDashboard();
     await loadRemotes();
@@ -1962,17 +1924,35 @@ function renderRemoteForm(providerName, currentValues = {}) {
   
   let hasAdvanced = false;
   
+  // rclone repeats some options once per vendor; keep one of each and skip hidden ones
+  const byName = new Map();
+  for (const option of provider.options) {
+    if (option.hide) continue;
+    const seen = byName.get(option.name);
+    if (!seen) byName.set(option.name, { ...option });
+    else if (option.examples) seen.examples = [...(seen.examples || []), ...option.examples];
+  }
+
   // Sort options: required first
-  const sortedOptions = [...provider.options].sort((a, b) => {
+  const sortedOptions = [...byName.values()].sort((a, b) => {
     if (a.required && !b.required) return -1;
     if (!a.required && b.required) return 1;
     return 0;
   });
   
   sortedOptions.forEach(option => {
+    const rawDefault = option.default === null || option.default === undefined ? '' : String(option.default);
+    const shownDefault = option.defaultStr !== undefined ? String(option.defaultStr) : rawDefault;
+    // Older versions saved the raw number (e.g. bytes) here, which rclone misreads
+    if (currentValues[option.name] !== undefined && rawDefault !== shownDefault && String(currentValues[option.name]) === rawDefault) {
+      currentValues = { ...currentValues };
+      delete currentValues[option.name];
+    }
+    option = { ...option, default: shownDefault };
     const fieldItem = document.createElement('div');
     fieldItem.className = 'setting-item';
     fieldItem.dataset.name = option.name;
+    fieldItem.dataset.default = shownDefault;
     fieldItem.dataset.type = option.type;
     fieldItem.dataset.required = option.required ? 'true' : 'false';
     fieldItem.dataset.password = option.isPassword ? 'true' : 'false';
@@ -2280,7 +2260,7 @@ async function saveRemote() {
   }
   
   const fieldItems = document.querySelectorAll('#dynamic-form-fields .setting-item');
-  const fieldsToSave = { type };
+  const fieldsToSave = isEditMode ? { ...currentConfig[name], type } : { type };
   
   for (const item of fieldItems) {
     const fieldName = item.dataset.name;
@@ -2307,7 +2287,11 @@ async function saveRemote() {
       return;
     }
     
-    if (val !== '') {
+    const hadValue = currentConfig[name] && currentConfig[name][fieldName] !== undefined;
+    const isDefault = val === item.dataset.default;
+    delete fieldsToSave[fieldName];
+    // Untouched defaults stay out of the file; rclone already applies them
+    if (val !== '' && !(isDefault && (!hadValue || currentConfig[name][fieldName] !== val))) {
       if (isPassword) {
         const originalVal = currentConfig[name] ? currentConfig[name][fieldName] : undefined;
         if (originalVal === undefined || val !== originalVal) {
@@ -2904,520 +2888,10 @@ async function pollLiveMountStats() {
   } catch (e) {}
 }
 
-// =========================================================
-// Steam x Netflix Movies & Series / Games Hub Controller
-// =========================================================
-const hubState = {
-  movies: { loaded: false, sources: [], activeSource: null, items: [], selected: null, selectedInspect: null, lastDownloadedDir: null },
-  games: { loaded: false, sources: [], activeSource: null, items: [], selected: null, selectedInspect: null, lastDownloadedDir: null }
-};
-let activeDownloadHub = null;
-
 async function refreshSidebarDiskSpace() {
   try {
     const info = await ipcRenderer.invoke('get-free-disk-space');
     const el = document.getElementById('sidebar-disk-space');
-    if (el && info && info.freeGB) {
-      el.innerText = `Free (${info.drive}): ${info.freeGB} GB`;
-    }
+    if (el && info && info.freeGB) el.innerText = `Free (${info.drive}): ${info.freeGB} GB`;
   } catch (e) {}
-}
-
-function initMediaAndGamesHubs() {
-  const defaultSave = originalSettings['prefkey018-default-download-path'] || '';
-
-  ['movies', 'games'].forEach((hub) => {
-    const searchEl = document.getElementById(`${hub}-search-input`);
-    if (searchEl) {
-      searchEl.addEventListener('input', () => renderHubGrid(hub));
-    }
-
-    const saveInput = document.getElementById(`${hub}-save-path`);
-    if (saveInput && !saveInput.value && defaultSave) {
-      saveInput.value = defaultSave;
-    }
-
-    const btnChange = document.getElementById(`btn-${hub}-change-folder`);
-    if (btnChange) {
-      btnChange.addEventListener('click', async () => {
-        const picked = await ipcRenderer.invoke('browse-folder', saveInput?.value || '');
-        if (picked && saveInput) {
-          saveInput.value = picked;
-          await ipcRenderer.invoke('set-setting', { key: 'prefkey018-default-download-path', val: picked });
-          originalSettings['prefkey018-default-download-path'] = picked;
-          refreshSidebarDiskSpace();
-        }
-      });
-    }
-
-    const btnCancel = document.getElementById(`btn-${hub}-cancel-dl`);
-    if (btnCancel) {
-      btnCancel.addEventListener('click', async () => {
-        await ipcRenderer.invoke('cancel-hub-download');
-        btnCancel.disabled = true;
-        const st = document.getElementById(`${hub}-progress-status`);
-        if (st) st.innerText = 'Canceled';
-        showToast('Canceled', 'Download/unpack task stopped.', 'warning');
-      });
-    }
-
-    const btnOpen = document.getElementById(`btn-${hub}-open-dl`);
-    if (btnOpen) {
-      btnOpen.addEventListener('click', () => {
-        const dir = hubState[hub].lastDownloadedDir;
-        if (dir) ipcRenderer.invoke('open-local-path', dir);
-      });
-    }
-  });
-
-  // Movies: Stream Now (VLC/MPV) + Hero Play + Download
-  const streamSelectedMovie = async () => {
-    const st = hubState.movies;
-    let item = st.selected;
-    if (!item) {
-      // Hero button pressed before any card was clicked — use the featured (first) title
-      item = st.items && st.items[0];
-      if (!item) {
-        showToast('Nothing to Stream', 'No titles loaded from this source yet.', 'warning');
-        return;
-      }
-      st.selected = item;
-      selectHubItem('movies', item); // populate the inspector in the background
-    }
-
-    const fileSelect = document.getElementById('movies-file-select');
-    let targetUrl = (fileSelect && fileSelect.value) ? fileSelect.value : '';
-    if (!targetUrl) {
-      // Resolve the first playable video, waiting for folder inspection when needed
-      let info = st.selectedInspect;
-      if (item.isDir && (!info || !info.success)) {
-        info = await ipcRenderer.invoke('inspect-catalog-folder', item.url);
-        if (st.selected === item) st.selectedInspect = info;
-      }
-      if (item.isDir) {
-        if (info && info.success && info.videos && info.videos.length > 0) {
-          targetUrl = info.videos[0].url;
-        }
-      } else {
-        targetUrl = item.url;
-      }
-    }
-    if (!targetUrl) {
-      showToast('No Playable Video', 'No video file was found inside this folder.', 'warning');
-      return;
-    }
-
-    const skipSsl = !!(st.selectedInspect?.skipSsl || st.selected.skipSsl);
-    const res = await ipcRenderer.invoke('stream-direct-url', { url: targetUrl, skipSsl });
-    if (res && res.success) {
-      showToast('Streaming Now', `Playing "${st.selected.cleanTitle}" in ${res.player}`, 'success');
-    } else {
-      showToast('Stream Error', (res && res.error) || 'Could not launch media player.', 'error');
-    }
-  };
-
-  document.getElementById('btn-movies-stream-now')?.addEventListener('click', streamSelectedMovie);
-  document.getElementById('btn-movies-hero-play')?.addEventListener('click', streamSelectedMovie);
-  document.getElementById('btn-movies-download')?.addEventListener('click', () => triggerHubDownload('movies', false));
-
-  // Games: Download & Unpack + Run Setup
-  document.getElementById('btn-games-download-unpack')?.addEventListener('click', () => triggerHubDownload('games', true));
-  document.getElementById('btn-games-run-setup')?.addEventListener('click', async () => {
-    const dir = hubState.games.lastDownloadedDir;
-    if (!dir) return;
-    const res = await ipcRenderer.invoke('run-downloaded-setup', dir);
-    if (res && res.success) {
-      showToast('Launching Setup', res.launched, 'success');
-    } else {
-      showToast('Setup Not Found', (res && res.error) || 'Open folder to inspect extracted files.', 'warning');
-    }
-  });
-
-  // Live Hub Download & Unpack Progress
-  ipcRenderer.on('hub-download-progress', (event, { phase, text }) => {
-    if (!activeDownloadHub) return;
-    const fill = document.getElementById(`${activeDownloadHub}-progress-fill`);
-    const status = document.getElementById(`${activeDownloadHub}-progress-status`);
-    if (status && text) status.innerText = text;
-    if (fill && text) {
-      const pctMatch = text.match(/(\d{1,3})%/);
-      if (pctMatch) fill.style.width = `${Math.min(100, parseInt(pctMatch[1], 10))}%`;
-      else if (phase === 'unpacking') fill.style.width = '92%';
-    }
-  });
-}
-
-async function ensureHubLoaded(hub) {
-  const state = hubState[hub];
-  const saveInput = document.getElementById(`${hub}-save-path`);
-  if (saveInput && !saveInput.value && originalSettings['prefkey018-default-download-path']) {
-    saveInput.value = originalSettings['prefkey018-default-download-path'];
-  }
-  if (state.loaded && state.sources.length > 0) return;
-
-  state.sources = await ipcRenderer.invoke('get-catalog-sources', hub);
-  state.loaded = true;
-  renderHubSourcePills(hub);
-
-  if (state.sources.length > 0) {
-    await loadHubSource(hub, state.sources[0]);
-  } else {
-    const grid = document.getElementById(`${hub}-poster-grid`);
-    if (grid) grid.innerHTML = '<div class="empty-state"><p>No FTP sources configured. Click <strong>⚡ One-Click FTP</strong> on Dashboard to scan your ISP.</p></div>';
-  }
-}
-
-function renderHubSourcePills(hub) {
-  const pillsEl = document.getElementById(`${hub}-source-pills`);
-  if (!pillsEl) return;
-  const state = hubState[hub];
-  pillsEl.innerHTML = '';
-
-  state.sources.forEach((src, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `hub-source-pill ${idx === 0 ? 'active' : ''}`;
-    btn.innerText = src.name;
-    btn.title = `${src.group} — ${src.url}`;
-    btn.addEventListener('click', () => {
-      pillsEl.querySelectorAll('.hub-source-pill').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      loadHubSource(hub, src);
-    });
-    pillsEl.appendChild(btn);
-  });
-}
-
-async function loadHubSource(hub, source, customUrl = null, noUnwrap = false) {
-  const state = hubState[hub];
-  state.activeSource = source;
-  const targetUrl = customUrl || source.url;
-  const grid = document.getElementById(`${hub}-poster-grid`);
-  const subBar = document.getElementById(`${hub}-subgroups-bar`);
-
-  if (grid) grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Scanning FTP directory...</span></div>';
-
-  const res = await ipcRenderer.invoke('browse-catalog-source', { url: targetUrl, options: { noUnwrap } });
-  if (!res || !res.success) {
-    state.items = [];
-    if (grid) {
-      grid.innerHTML = `<div class="empty-state"><h3>Source Unreachable</h3><p>${(res && res.error) || 'Could not reach this FTP server on your current ISP.'}</p></div>`;
-    }
-    updateHubCount(hub, 0);
-    return;
-  }
-
-  // Render Year / Subgroup chips if detected (e.g. (2026), (2025), (1995))
-  if (subBar && !customUrl) {
-    if (res.subGroups && res.subGroups.length > 0) {
-      subBar.style.display = 'flex';
-      subBar.innerHTML = '';
-      res.subGroups.slice(0, 24).forEach((grp) => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'hub-year-chip';
-        chip.innerText = grp.name;
-        chip.addEventListener('click', () => {
-          subBar.querySelectorAll('.hub-year-chip').forEach(c => c.classList.remove('active'));
-          chip.classList.add('active');
-          loadHubSource(hub, source, grp.url, true);
-        });
-        subBar.appendChild(chip);
-      });
-    } else {
-      subBar.style.display = 'none';
-      subBar.innerHTML = '';
-    }
-  }
-
-  state.items = (res.items || []).map(item => ({ ...item, sourceName: source.name, skipSsl: !!res.skipSsl }));
-  renderHubGrid(hub);
-
-  // Populate Movies Hero Spotlight with first item
-  if (hub === 'movies' && state.items.length > 0) {
-    const hero = document.getElementById('movies-hero-banner');
-    if (hero) {
-      hero.style.display = 'flex';
-      const first = state.items[0];
-      document.getElementById('movies-hero-title').innerText = first.cleanTitle || first.name;
-      document.getElementById('movies-hero-meta').innerText = [first.year, first.quality, first.sizeText, source.name].filter(Boolean).join(' • ');
-    }
-  }
-}
-
-function updateHubCount(hub, count) {
-  const el = document.getElementById(`${hub}-count-badge`);
-  if (el) el.innerText = hub === 'games' ? `${count} games` : `${count} titles`;
-}
-
-function renderHubGrid(hub) {
-  const state = hubState[hub];
-  const grid = document.getElementById(`${hub}-poster-grid`);
-  if (!grid) return;
-
-  const query = (document.getElementById(`${hub}-search-input`)?.value || '').trim().toLowerCase();
-  const filtered = query
-    ? state.items.filter(it =>
-        (it.cleanTitle || '').toLowerCase().includes(query) ||
-        (it.name || '').toLowerCase().includes(query) ||
-        (it.year || '').includes(query) ||
-        (it.quality || '').toLowerCase().includes(query)
-      )
-    : state.items;
-
-  updateHubCount(hub, filtered.length);
-  grid.innerHTML = '';
-
-  if (filtered.length === 0) {
-    grid.innerHTML = '<div class="empty-state"><p>No matching titles found. Try another search or switch FTP source above.</p></div>';
-    return;
-  }
-
-  // Lazy-load folder posters (e.g. a_AL_.jpg) only as cards scroll into view
-  const observer = new IntersectionObserver((entries, obs) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const cardEl = entry.target;
-      obs.unobserve(cardEl);
-      const url = cardEl.dataset.folderUrl;
-      if (!url) return;
-      ipcRenderer.invoke('inspect-catalog-folder', url).then((info) => {
-        if (!info || !info.success) return;
-        if (info.posterUrl) {
-          const frame = cardEl.querySelector('.poster-frame');
-          if (frame && !frame.querySelector('img')) {
-            const img = document.createElement('img');
-            img.src = info.posterUrl;
-            img.alt = cardEl.dataset.title || '';
-            img.loading = 'lazy';
-            img.onerror = () => img.remove();
-            const mono = frame.querySelector('.poster-monogram');
-            if (mono) mono.style.display = 'none';
-            frame.insertBefore(img, frame.firstChild);
-          }
-          // Also update hero backdrop if this is the first movie
-          if (hub === 'movies' && state.items[0] && state.items[0].url === url) {
-            const bd = document.getElementById('movies-hero-backdrop');
-            if (bd) bd.style.backgroundImage = `url("${info.posterUrl}")`;
-          }
-        }
-        if (info.primarySize) {
-          const sub = cardEl.querySelector('.poster-card-sub');
-          if (sub && !sub.innerText.includes(info.primarySize)) {
-            sub.innerText = sub.innerText ? `${sub.innerText} • ${info.primarySize}` : info.primarySize;
-          }
-        }
-      }).catch(() => {});
-    });
-  }, { rootMargin: '180px' });
-
-  filtered.slice(0, 200).forEach((item) => {
-    const card = document.createElement('div');
-    card.className = 'poster-card-v2';
-    card.dataset.folderUrl = item.isDir ? item.url : '';
-    card.dataset.title = item.cleanTitle || item.name;
-
-    const frame = document.createElement('div');
-    frame.className = 'poster-frame';
-
-    const mono = document.createElement('span');
-    mono.className = 'poster-monogram';
-    mono.innerText = (item.cleanTitle || item.name || '?').charAt(0).toUpperCase();
-    frame.appendChild(mono);
-
-    // Netflix-style hover overlay with play glyph
-    const overlay = document.createElement('div');
-    overlay.className = 'poster-hover-overlay';
-    overlay.innerHTML = '<span class="poster-hover-play">▶</span>';
-    frame.appendChild(overlay);
-
-    const badgeText = item.quality || item.year || (hub === 'games' ? 'PC' : 'HD');
-    if (badgeText) {
-      const badge = document.createElement('span');
-      badge.className = 'poster-corner-badge';
-      badge.innerText = badgeText.split(' ')[0];
-      frame.appendChild(badge);
-    }
-
-    const title = document.createElement('div');
-    title.className = 'poster-card-title';
-    title.innerText = item.cleanTitle || item.name;
-    title.title = item.name;
-
-    const sub = document.createElement('div');
-    sub.className = 'poster-card-sub';
-    sub.innerText = [item.year, item.sizeText || item.sourceName].filter(Boolean).join(' • ');
-
-    card.appendChild(frame);
-    card.appendChild(title);
-    card.appendChild(sub);
-
-    card.addEventListener('click', () => {
-      grid.querySelectorAll('.poster-card-v2.selected').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectHubItem(hub, item);
-    });
-
-    grid.appendChild(card);
-    if (item.isDir) observer.observe(card);
-  });
-}
-
-async function selectHubItem(hub, item) {
-  const state = hubState[hub];
-  state.selected = item;
-  state.selectedInspect = null;
-
-  document.getElementById(`${hub}-inspector-empty`).style.display = 'none';
-  document.getElementById(`${hub}-inspector-detail`).style.display = 'flex';
-
-  document.getElementById(`${hub}-selected-title`).innerText = item.cleanTitle || item.name;
-  document.getElementById(`${hub}-selected-tags`).innerText = [item.year, item.quality, item.sourceName].filter(Boolean).join(' • ');
-  document.getElementById(`${hub}-selected-size`).innerText = item.sizeText ? `Size: ${item.sizeText}` : 'Inspecting folder...';
-
-  if (hub === 'movies') {
-    const filesSection = document.getElementById('movies-files-section');
-    const fileSelect = document.getElementById('movies-file-select');
-    if (filesSection) filesSection.style.display = 'none';
-    if (fileSelect) fileSelect.replaceChildren();
-  }
-
-  const thumb = document.getElementById(`${hub}-selected-thumb`);
-  thumb.innerHTML = hub === 'games' ? '🎮' : '🎬';
-
-  if (item.isDir) {
-    const info = await ipcRenderer.invoke('inspect-catalog-folder', item.url);
-    if (state.selected !== item) return; // user clicked another card
-    state.selectedInspect = info;
-
-    if (info && info.success) {
-      if (info.posterUrl) {
-        thumb.innerHTML = `<img src="${info.posterUrl}" alt="${item.cleanTitle}">`;
-      }
-      const sizeEl = document.getElementById(`${hub}-selected-size`);
-      if (hub === 'movies') {
-        if (info.videos.length > 1) {
-          sizeEl.innerText = `${info.videos.length} episodes${info.primarySize ? ` • ~${info.primarySize} / ep` : ''}`;
-        } else if (info.primarySize) {
-          sizeEl.innerText = `Size: ${info.primarySize}`;
-        } else {
-          sizeEl.innerText = `${info.videos.length + info.archives.length + info.otherFiles.length} file(s)`;
-        }
-      } else if (info.primarySize) {
-        sizeEl.innerText = `Size: ${info.primarySize}`;
-      } else {
-        sizeEl.innerText = `${info.videos.length + info.archives.length + info.otherFiles.length} file(s)`;
-      }
-
-      if (hub === 'movies') {
-        const filesSection = document.getElementById('movies-files-section');
-        const fileSelect = document.getElementById('movies-file-select');
-        if (info.videos && info.videos.length > 0) {
-          filesSection.style.display = 'block';
-          fileSelect.innerHTML = '';
-          info.videos.forEach((v) => {
-            const opt = document.createElement('option');
-            opt.value = v.url;
-            opt.innerText = v.sizeText ? `${v.name} (${v.sizeText})` : v.name;
-            fileSelect.appendChild(opt);
-          });
-        } else {
-          filesSection.style.display = 'none';
-        }
-      } else if (hub === 'games') {
-        const desc = document.getElementById('games-selected-desc');
-        if (desc) {
-          desc.innerText = info.hasMultiPartRar
-            ? `Multi-part RAR archive (${info.archives.length} parts). Download & Unpack will pull all parts at 4-stream BDIX speed and auto-extract.`
-            : (info.archives.length > 0
-              ? `Archive package (${info.archives.length} file(s)). Ready for Download & Unpack.`
-              : `Direct folder (${info.otherFiles.length + info.subFolders.length} items). Ready to download.`);
-        }
-      }
-    }
-  }
-}
-
-async function triggerHubDownload(hub, unpack) {
-  const state = hubState[hub];
-  if (!state.selected) return;
-
-  const saveInput = document.getElementById(`${hub}-save-path`);
-  let destFolder = (saveInput?.value || '').trim();
-  if (!destFolder) {
-    destFolder = await ipcRenderer.invoke('browse-folder');
-    if (!destFolder) return;
-    if (saveInput) saveInput.value = destFolder;
-  }
-
-  activeDownloadHub = hub;
-  const fill = document.getElementById(`${hub}-progress-fill`);
-  const status = document.getElementById(`${hub}-progress-status`);
-  const btnCancel = document.getElementById(`btn-${hub}-cancel-dl`);
-  const btnOpen = document.getElementById(`btn-${hub}-open-dl`);
-  const btnSetup = document.getElementById(`btn-${hub}-run-setup`);
-
-  if (fill) fill.style.width = '6%';
-  if (status) status.innerText = 'Starting 4-stream download...';
-  if (btnCancel) btnCancel.disabled = false;
-
-  const deleteArchives = hub === 'games' ? !!document.getElementById('chk-games-delete-rars')?.checked : false;
-  const fileSelect = hub === 'movies' ? document.getElementById('movies-file-select') : null;
-  let useSingleFile = !unpack && ((fileSelect && fileSelect.value) || (!state.selected.isDir && /\.(mkv|mp4|avi|mov|webm|m4v|ts|wmv|flv|mpg|mpeg)$/i.test(state.selected.url || '')));
-
-  // Movie/series actions are always scoped to a single video file. Never send
-  // a directory URL to the downloader from this screen: series folders can be huge.
-  if (hub === 'movies' && !useSingleFile) {
-    const info = state.selectedInspect;
-    if (info && info.success && Array.isArray(info.videos) && info.videos.length === 1) {
-      const onlyVideo = info.videos[0];
-      if (fileSelect) fileSelect.value = onlyVideo.url;
-      useSingleFile = !!fileSelect?.value;
-    }
-    if (!useSingleFile) {
-      activeDownloadHub = null;
-      if (fill) fill.style.width = '0%';
-      if (status) status.innerText = 'Choose a video file or episode first.';
-      if (btnCancel) btnCancel.disabled = true;
-      showToast('Choose a video', 'Select one file under FILES / EPISODES. Folder downloads are disabled here.', 'warning');
-      return;
-    }
-  }
-
-  // Game downloads need the complete selected package to preserve installers,
-  // data files, and multi-part archives. Reject an uninspected empty selection.
-  if (hub === 'games' && state.selected.isDir && (!state.selectedInspect || !state.selectedInspect.success)) {
-    activeDownloadHub = null;
-    if (fill) fill.style.width = '0%';
-    if (status) status.innerText = 'Could not inspect this game folder.';
-    if (btnCancel) btnCancel.disabled = true;
-    showToast('Game folder unavailable', 'Wait for the folder details to load, then try again.', 'warning');
-    return;
-  }
-
-  const res = await ipcRenderer.invoke('start-hub-download', {
-    url: useSingleFile ? (fileSelect?.value || state.selected.url) : state.selected.url,
-    isDir: !useSingleFile && !!state.selected.isDir,
-    title: state.selected.cleanTitle || state.selected.name,
-    destFolder,
-    unpack,
-    deleteArchives,
-    skipSsl: !!(state.selectedInspect?.skipSsl || state.selected.skipSsl)
-  });
-
-  activeDownloadHub = null;
-  if (btnCancel) btnCancel.disabled = true;
-
-  if (res && res.success) {
-    state.lastDownloadedDir = res.destination;
-    if (fill) fill.style.width = '100%';
-    if (status) status.innerText = res.warning || 'Complete! Ready.';
-    if (btnOpen) btnOpen.disabled = false;
-    if (btnSetup) btnSetup.disabled = false;
-    showToast('Complete', res.warning || `Saved to ${res.destination}`, res.warning ? 'warning' : 'success');
-    refreshSidebarDiskSpace();
-  } else {
-    if (status) status.innerText = (res && res.error) || 'Download failed.';
-    showToast('Download Failed', (res && res.error) || 'Could not complete download.', 'error');
-  }
 }

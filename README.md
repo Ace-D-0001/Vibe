@@ -6,6 +6,17 @@ Discover, mount, and stream your ISP's BDIX/FTP media servers (Sam Online, Dhaka
 
 ---
 
+## Home, Movies, Series, Games, Software
+
+- **⚡ One-Tap Setup** (top bar) checks the built-in server directory on your connection and adds every server that answers. Which ones work depends on your ISP, so turn off any VPN first.
+- **Paste an address** (on the welcome screen or after a scan) to add a server the directory does not have. FTP-protocol servers are added as remotes, but only HTTP listings show up in the shelves.
+- **Title details:** story, rating, cast, episode names, screenshots and system requirements come from Cinemeta, Steam and Wikipedia, matched by title. Titles are sent to those services; switch **Online title details** off in the ☰ menu to stop that.
+- **Watch:** Play opens VLC or MPV and queues the following episodes. **Continue Watching** and **My List** are remembered.
+- **Games & software:** **Download & Prepare** queues the files, unpacks archives (7-Zip, WinRAR or Windows `tar`) and scans them with Windows Defender.
+- **Downloads / My Library:** install, mount an ISO, send an APK to a phone over `adb`, create a desktop shortcut, or link an installed game so **▶ Play** starts it.
+
+---
+
 ## Features
 
 - **⚡ One-Click FTP Discovery:** Automatically scans your ISP network for reachable **Sam Online (DhakaFlix)**, **FTPBD**, **Circle FTP**, **ICC FTP**, and **Discovery FTP** categories — and mounts them in one click.
@@ -24,7 +35,7 @@ Discover, mount, and stream your ISP's BDIX/FTP media servers (Sam Online, Dhaka
 cd d:\Rclone\ANTI
 npm start
 ```
-The **ANTI Dashboard** opens automatically. Closing the window minimizes ANTI to the Windows System Tray — click the tray icon anytime to restore it.
+ANTI opens on **Home**. Closing the window minimizes ANTI to the Windows System Tray — click the tray icon anytime to restore it.
 
 > **First-time mounting?** ANTI includes a bundled **WinFsp** driver installer. If WinFsp isn't installed yet, go to **Settings → WinFsp Driver Integration** and click **Launch WinFsp Installer**.
 
@@ -32,7 +43,7 @@ The **ANTI Dashboard** opens automatically. Closing the window minimizes ANTI to
 
 ### 2. Stream BDIX / HTTP Servers in One Click (Sam Online, FTPBD, Circle FTP)
 
-1. Click **⚡ One-Click FTP** on the top right of the Dashboard.
+1. Open the **Servers** tab and click **⚡ One-Click FTP**.
 2. ANTI probes popular BDIX servers and groups reachable categories by provider (**Sam Online / DhakaFlix**, **FTPBD**, **Circle FTP**, **Other BDIX**).
 3. Use the **Filter categories** box (e.g. `1080p`, `Hindi`, `Anime`, `Series`) or paste any custom ISP URL into **Probe URL**.
 4. Click **Mount** on any category — or click **Mount All** to mount an entire provider at once.

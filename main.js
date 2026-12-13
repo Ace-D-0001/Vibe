@@ -1,7 +1,9 @@
 const { app, Tray, Menu, MenuItem, dialog, ipcMain, BrowserWindow, Notification, shell, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { RcloneHelper, PrefsFields, ProfileStatus, BDIX_FTP_CATALOG } = require('./rcloneHelper');
+const { RcloneHelper, PrefsFields, ProfileStatus } = require('./rcloneHelper');
+const { BDIX_FTP_CATALOG } = require('./bdix');
+const registerFeatures = require('./features');
 
 // Keep the previous VIBE settings when upgrading to ANTI.
 const antiUserDataPath = path.join(app.getPath('appData'), 'ANTI');
@@ -351,6 +353,27 @@ function showLogsDialog(profile) {
   });
 }
 
+function lockDownWindow(win) {
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+
+registerFeatures({
+  app,
+  ipcMain,
+  shell,
+  dialog,
+  PrefsFields,
+  getRclone: () => rclone,
+  getWindow: () => settingsWindow,
+  rclonePath: () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'bin', 'rclone.exe'),
+  notify: (title, body) => showNotification(title, body),
+  onRemotesChanged: () => {
+    rebuildTrayMenu();
+    if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.webContents.send('config-changed');
+  }
+});
+
 // Settings window management
 function openSettingsWindow() {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
@@ -367,6 +390,7 @@ function openSettingsWindow() {
     minHeight: 620,
     title: "ANTI — ANTI's Not Technically Illegal",
     icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#141414',
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
@@ -381,6 +405,7 @@ function openSettingsWindow() {
 
   // Remove menu from settings window
   settingsWindow.setMenu(null);
+  lockDownWindow(settingsWindow);
 }
 
 // IPC listeners for settings renderer
@@ -453,122 +478,12 @@ ipcMain.handle('extract-archive', async (event, { profile, relPath, destFolder }
   return rclone.extractArchiveToLocal(profile, relPath || '', destFolder);
 });
 
-// --- Steam x Netflix Media & Games Hub IPC Handlers ---
-ipcMain.handle('get-catalog-sources', (event, hubType) => {
-  return rclone.getCatalogSources(hubType);
-});
-
-ipcMain.handle('browse-catalog-source', async (event, { url, options }) => {
-  if (process.argv.includes('--run-tests') || process.argv.includes('--capture-docs')) {
-    const isGames = String(url || '').toLowerCase().includes('game') || String(url || '').toLowerCase().includes('ftp-5');
-    if (isGames) {
-      return {
-        success: true,
-        url,
-        skipSsl: false,
-        subGroups: [],
-        items: [
-          { name: 'Elden Ring Shadow of the Erdtree (2024) [PC]', cleanTitle: 'Elden Ring Shadow of the Erdtree', year: '2024', quality: 'PC Repack', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Elden%20Ring/', isDir: true, sizeText: '64.2 GB' },
-          { name: 'Cyberpunk 2077 Ultimate Edition (2023) [PC]', cleanTitle: 'Cyberpunk 2077 Ultimate Edition', year: '2023', quality: 'PC GOG', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Cyberpunk%202077/', isDir: true, sizeText: '78.5 GB' },
-          { name: 'The Witcher 3 Wild Hunt Complete (2022) [PC]', cleanTitle: 'The Witcher 3 Wild Hunt Complete', year: '2022', quality: 'PC Repack', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/Witcher%203/', isDir: true, sizeText: '45.1 GB' },
-          { name: 'Grand Theft Auto V Enhanced (2025) [PC]', cleanTitle: 'Grand Theft Auto V Enhanced', year: '2025', quality: 'PC ISO', url: 'http://172.16.50.8/DHAKA-FLIX-8/PC%20Games/GTA%20V/', isDir: true, sizeText: '92.4 GB' }
-        ]
-      };
-    }
-    return {
-      success: true,
-      url,
-      skipSsl: false,
-      subGroups: [{ name: '(2026)', url }, { name: '(2025)', url }, { name: '(1995)', url }],
-      items: [
-        { name: 'A Walk in the Clouds (1995) 720p', cleanTitle: 'A Walk in the Clouds', year: '1995', quality: '720p BluRay', url: 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/%281995%29/A%20Walk%20in%20the%20Clouds%20%281995%29%20720p/', isDir: true, sizeText: '891.5 MB' },
-        { name: 'Interstellar (2014) 1080p BluRay', cleanTitle: 'Interstellar', year: '2014', quality: '1080p BluRay', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Interstellar/', isDir: true, sizeText: '2.8 GB' },
-        { name: 'Inception (2010) 1080p BluRay', cleanTitle: 'Inception', year: '2010', quality: '1080p BluRay', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Inception/', isDir: true, sizeText: '2.4 GB' },
-        { name: 'Dune Part Two (2024) 1080p WEB-DL', cleanTitle: 'Dune Part Two', year: '2024', quality: '1080p WEB-DL', url: 'http://172.16.50.14/DHAKA-FLIX-14/English%20Movies%20%281080p%29/Dune%20Part%20Two/', isDir: true, sizeText: '3.1 GB' }
-      ]
-    };
-  }
-  return rclone.browseCatalogSource(url, options || {});
-});
-
-ipcMain.handle('inspect-catalog-folder', async (event, folderUrl) => {
-  if (process.argv.includes('--run-tests') || process.argv.includes('--capture-docs')) {
-    const isWalk = String(folderUrl || '').includes('Walk');
-    const isGame = String(folderUrl || '').toLowerCase().includes('pc%20games');
-    if (isGame) {
-      return {
-        success: true,
-        url: folderUrl,
-        skipSsl: false,
-        posterUrl: null,
-        videos: [],
-        archives: [
-          { name: 'Game.part1.rar', url: folderUrl + 'Game.part1.rar', sizeText: '4.0 GB' },
-          { name: 'Game.part2.rar', url: folderUrl + 'Game.part2.rar', sizeText: '4.0 GB' }
-        ],
-        subFolders: [],
-        otherFiles: [],
-        primarySize: '64.2 GB',
-        primaryQuality: 'PC Repack',
-        hasMultiPartRar: true
-      };
-    }
-    return {
-      success: true,
-      url: folderUrl,
-      skipSsl: false,
-      posterUrl: isWalk ? 'http://172.16.50.7/DHAKA-FLIX-7/English%20Movies/%281995%29/A%20Walk%20in%20the%20Clouds%20%281995%29%20720p/a_AL_.jpg' : null,
-      videos: [
-        {
-          name: isWalk ? 'A.Walk.in.the.Clouds.1995.720p.BluRay.x264.850MB-Pahe.in.mkv' : 'Movie.1080p.BluRay.mkv',
-          url: folderUrl + (isWalk ? 'A.Walk.in.the.Clouds.1995.720p.BluRay.x264.850MB-Pahe.in.mkv' : 'Movie.1080p.BluRay.mkv'),
-          sizeText: isWalk ? '891.5 MB' : '2.8 GB',
-          cleanTitle: isWalk ? 'A Walk in the Clouds' : 'Feature Film',
-          quality: isWalk ? '720p BluRay' : '1080p BluRay'
-        }
-      ],
-      archives: [],
-      subFolders: [],
-      otherFiles: [],
-      primarySize: isWalk ? '891.5 MB' : '2.8 GB',
-      primaryQuality: isWalk ? '720p BluRay' : '1080p BluRay',
-      hasMultiPartRar: false
-    };
-  }
-  return rclone.inspectCatalogFolder(folderUrl);
-});
-
-ipcMain.handle('stream-direct-url', async (event, { url, skipSsl }) => {
-  const res = rclone.streamUrlInMediaPlayer(url, !!skipSsl);
-  if (!res.success && res.fallbackUrl) {
-    shell.openExternal(res.fallbackUrl);
-    return { success: true, player: 'Browser' };
-  }
-  return res;
-});
-
-ipcMain.handle('start-hub-download', async (event, payload) => {
-  return rclone.startHttpDownloadAndUnpack(payload, (progress) => {
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.webContents.send('hub-download-progress', progress);
-    }
-  });
-});
-
-ipcMain.handle('cancel-hub-download', () => {
-  return rclone.cancelActiveDownloadTask();
-});
-
 ipcMain.handle('open-local-path', (event, targetPath) => {
-  if (targetPath && fs.existsSync(targetPath)) {
+  if (targetPath && fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()) {
     shell.openPath(targetPath);
     return { success: true };
   }
-  return { success: false, error: 'Path does not exist.' };
-});
-
-ipcMain.handle('run-downloaded-setup', (event, localFolder) => {
-  return rclone.runDownloadedSetup(localFolder);
+  return { success: false, error: 'Folder does not exist.' };
 });
 
 ipcMain.handle('get-free-disk-space', (event, targetDir) => {
@@ -670,22 +585,12 @@ ipcMain.handle('get-profile-status', (event, profile) => {
   return rclone.getStatus(profile);
 });
 
-ipcMain.handle('backup-profile', (event, profile) => {
-  try {
-    const configPath = rclone.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
-    const baseMountPath = rclone.getSetting(PrefsFields.PREFKEY_BASE_MOUNT_PATH);
-    const destinationFolder = path.join(baseMountPath, profile);
-    if (!fs.existsSync(destinationFolder)) {
-      fs.mkdirSync(destinationFolder, { recursive: true });
-    }
-    const destinationPath = path.join(destinationFolder, '.rclone.conf');
-    fs.copyFileSync(configPath, destinationPath);
-    rclone.log(profile, `Config backup created at ${destinationPath}`);
-    return { success: true };
-  } catch (e) {
-    rclone.log(profile, `Backup failed: ${e.message}`);
-    return { success: false, error: e.message };
-  }
+ipcMain.handle('backup-profile', async (event, profile) => {
+  const configPath = rclone.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
+  if (!configPath || !fs.existsSync(configPath)) return { success: false, error: 'No rclone.conf to back up yet.' };
+  const res = await rclone.runRclone(['copyto', configPath, `${profile}:.rclone.conf`]);
+  rclone.log(profile, res.success ? 'Config backup uploaded.' : `Backup failed: ${res.error}`);
+  return res.success ? { success: true } : { success: false, error: res.error };
 });
 
 ipcMain.handle('restore-profile', async (event, profile) => {
@@ -756,10 +661,14 @@ ipcMain.handle('write-config-file', async (event, content) => {
     if (!configPath) {
       throw new Error('Config file path is not configured.');
     }
+    if (rclone.isConfigEncrypted()) {
+      return { success: false, error: 'Your rclone.conf is encrypted. Edit it with rclone config so the passwords stay protected.' };
+    }
     const dir = path.dirname(configPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
+    if (fs.existsSync(configPath)) fs.copyFileSync(configPath, `${configPath}.bak`);
     fs.writeFileSync(configPath, content, 'utf8');
     await rebuildTrayMenu();
     return { success: true };
@@ -1057,7 +966,7 @@ async function runTests() {
   const originalConfigPathSetting = rclone.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
   
   // Backup existing config
-  const testConfPath = 'd:\\Rclone\\Rclone.conf';
+  const testConfPath = path.join(app.getPath('temp'), 'anti-test-rclone.conf');
   let originalConfContent = '';
   if (fs.existsSync(testConfPath)) {
     originalConfContent = fs.readFileSync(testConfPath, 'utf8');
@@ -1456,31 +1365,13 @@ async function runTests() {
             throw new Error('Settings footer should be visible on Settings tab');
           }
 
-          // --- Steam x Netflix Movies & Series + Games Hub Integration Tests ---
-          click('tab-movies');
-          await delay(1000);
-          const movieCards = document.querySelectorAll('#movies-poster-grid .poster-card-v2');
-          if (movieCards.length < 2) {
-            throw new Error('Movies & Series hub did not render poster cards');
-          }
-          movieCards[0].click();
-          await delay(600);
-          const movieSelTitle = document.getElementById('movies-selected-title')?.innerText || '';
-          if (!movieSelTitle.includes('Walk in the Clouds')) {
-            throw new Error('Movies right inspector did not populate selected movie: ' + movieSelTitle);
-          }
-
-          click('tab-games');
-          await delay(1000);
-          const gameCards = document.querySelectorAll('#games-poster-grid .poster-card-v2');
-          if (gameCards.length < 2) {
-            throw new Error('Games hub did not render game poster cards');
-          }
-          gameCards[0].click();
-          await delay(600);
-          const gameSelTitle = document.getElementById('games-selected-title')?.innerText || '';
-          if (!gameSelTitle.includes('Elden Ring')) {
-            throw new Error('Games right inspector did not populate selected game: ' + gameSelTitle);
+          // --- Streaming front end ---
+          for (const tab of ['home', 'movies', 'series', 'games', 'software', 'library']) {
+            click('tab-' + tab);
+            await delay(500);
+            if (!document.getElementById('content-' + tab).classList.contains('active')) {
+              throw new Error('Tab did not open: ' + tab);
+            }
           }
           
           return 'SUCCESS';

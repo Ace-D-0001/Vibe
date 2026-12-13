@@ -8,3 +8,5 @@ test_log.txt
 test_out.txt
 .DS_Store
 Thumbs.db
+_backup-*/
+*.log

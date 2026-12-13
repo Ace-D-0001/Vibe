@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron .",
     "test": "electron . --run-tests",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux rpm"
   },
   "keywords": [
     "rclone",
@@ -15,7 +16,10 @@
     "ftp",
     "anti"
   ],
-  "author": "ANTI",
+  "author": {
+    "name": "ANTI",
+    "email": "anti@anti.local"
+  },
   "license": "ISC",
   "build": {
     "appId": "com.anti.desktop",
@@ -29,7 +33,8 @@
       "!dist/**",
       "!testHelper.js",
       "!test_log.txt",
-      "!test_out.txt"
+      "!test_out.txt",
+      "!_backup*/**"
     ],
     "extraResources": [
       {
@@ -42,6 +47,14 @@
         "nsis"
       ],
       "icon": "icon.ico"
+    },
+    "linux": {
+      "target": [
+        "rpm"
+      ],
+      "category": "AudioVideo",
+      "maintainer": "ANTI <anti@anti.local>",
+      "icon": "icon.png"
     },
     "nsis": {
       "oneClick": false,
