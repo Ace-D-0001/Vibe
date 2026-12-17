@@ -122,18 +122,24 @@ class RcloneHelper {
       console.error('Failed to create target directory:', e);
     }
 
-    const targetConfigPath = path.join(targetDir, 'rclone.conf');
+    const oldHomeAntiConfigPath = path.join(targetDir, 'rclone.conf');
+    const userDataDir = app.getPath('userData');
+    try {
+      fs.mkdirSync(userDataDir, { recursive: true });
+    } catch (e) {}
+    const targetConfigPath = path.join(userDataDir, 'rclone.conf');
     const existingConfigPath = this.store.get(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
     const existingMountPath = this.store.get(PrefsFields.PREFKEY_BASE_MOUNT_PATH);
     const oldDefaultConfigPath = path.join(process.env.APPDATA || '', 'rclone', 'rclone.conf');
 
-    // Migrate old config file if target doesn't exist yet and user hasn't set a custom path
+    // Migrate old config file if target doesn't exist yet (write fresh bytes so Windows +H/+R attributes are not copied)
     if (!fs.existsSync(targetConfigPath)) {
-      const candidates = [oldVibeConfigPath, oldTapnetConfigPath, oldRingConfigPath, oldTypoConfigPath, oldDefaultConfigPath];
+      const candidates = [oldHomeAntiConfigPath, oldVibeConfigPath, oldTapnetConfigPath, oldRingConfigPath, oldTypoConfigPath, oldDefaultConfigPath];
       for (const src of candidates) {
-        if (fs.existsSync(src)) {
+        if (src && fs.existsSync(src)) {
           try {
-            fs.copyFileSync(src, targetConfigPath);
+            const data = fs.readFileSync(src, 'utf8');
+            fs.writeFileSync(targetConfigPath, data, 'utf8');
             console.log(`Migrated configuration file from ${src} to ${targetConfigPath}`);
             break;
           } catch (e) {
@@ -141,13 +147,22 @@ class RcloneHelper {
           }
         }
       }
+    } else if (process.platform === 'win32') {
+      try { spawnSync('attrib', ['-h', '-r', targetConfigPath]); } catch (e) {}
     }
 
-    // Only set default paths if unset or migrating from previous default directories
-    const legacyConfigs = [oldVibeConfigPath, oldTypoConfigPath, oldRingConfigPath, oldTapnetConfigPath];
+    // Only set default paths if unset or migrating from previous default directories (including C:\Users\USER\ANTI\rclone.conf)
+    const legacyConfigs = [oldHomeAntiConfigPath, oldVibeConfigPath, oldTypoConfigPath, oldRingConfigPath, oldTapnetConfigPath];
     const legacyDirs = [oldVibeDir, oldTypoDir, oldRingDir, oldTapnetDir];
-    if (!existingConfigPath || legacyConfigs.includes(existingConfigPath)) {
+    const isLegacyConfig = existingConfigPath && legacyConfigs.some((p) => p.toLowerCase() === String(existingConfigPath).toLowerCase());
+    if (!existingConfigPath || isLegacyConfig) {
       this.store.set(PrefsFields.PREFKEY_RCONFIG_FILE_PATH, targetConfigPath);
+      if (fs.existsSync(oldHomeAntiConfigPath) && fs.existsSync(targetConfigPath)) {
+        try {
+          if (process.platform === 'win32') spawnSync('attrib', ['-h', '-r', oldHomeAntiConfigPath]);
+          fs.unlinkSync(oldHomeAntiConfigPath);
+        } catch (e) {}
+      }
     }
     if (!existingMountPath || legacyDirs.includes(existingMountPath)) {
       this.store.set(PrefsFields.PREFKEY_BASE_MOUNT_PATH, targetDir);
@@ -1166,11 +1181,7 @@ class RcloneHelper {
         fs.mkdirSync(baseMountPath, { recursive: true });
       }
 
-      // Hide rclone.conf inside baseMountPath so only mounted drives show in Navigation Pane
-      const configPath = this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
-      if (configPath && fs.existsSync(configPath) && path.dirname(configPath).toLowerCase() === baseMountPath.toLowerCase()) {
-        spawnSync('attrib', ['+h', configPath]);
-      }
+      // Default rclone.conf now lives in %APPDATA%/ANTI so it never clutters baseMountPath or triggers hidden-file EPERM
 
       const escapedTarget = baseMountPath.replace(/'/g, "''");
       const clsid = ANTI_NAV_CLSID;
@@ -1956,6 +1967,25 @@ class RcloneHelper {
     });
   }
 
+  // Safely write rclone.conf on Windows even if the file previously had Hidden (+H) or Read-Only (+R) attributes
+  writeConfigFile(configPath, content) {
+    const target = configPath || this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
+    if (!target) throw new Error('Config file path is not configured.');
+    const dir = path.dirname(target);
+    fs.mkdirSync(dir, { recursive: true });
+    if (process.platform === 'win32' && fs.existsSync(target)) {
+      try { spawnSync('attrib', ['-h', '-r', target]); } catch (e) {}
+    }
+    const tmp = `${target}.tmp`;
+    fs.writeFileSync(tmp, content, 'utf8');
+    try {
+      fs.renameSync(tmp, target);
+    } catch (e) {
+      fs.writeFileSync(target, content, 'utf8');
+      try { fs.unlinkSync(tmp); } catch (ignore) {}
+    }
+  }
+
   // Append remotes for working servers without rewriting what is already in rclone.conf
   async addServerRemotes(servers) {
     const configPath = this.getSetting(PrefsFields.PREFKEY_RCONFIG_FILE_PATH);
@@ -2000,10 +2030,9 @@ class RcloneHelper {
     }
 
     if (blocks.length) {
-      fs.mkdirSync(path.dirname(configPath), { recursive: true });
       let text = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
       if (text && !text.endsWith('\n')) text += '\n';
-      fs.writeFileSync(configPath, `${text}${text ? '\n' : ''}${blocks.join('\n')}`, 'utf8');
+      this.writeConfigFile(configPath, `${text}${text ? '\n' : ''}${blocks.join('\n')}`);
     }
     this.setSetting(PrefsFields.HIDDENKEY_PROFILE_OPTIONS, JSON.stringify(options));
     return { added, existing: already };

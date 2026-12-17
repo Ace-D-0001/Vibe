@@ -641,11 +641,7 @@ ipcMain.handle('read-config-file', async () => {
       throw new Error('Config file path is not configured.');
     }
     if (!fs.existsSync(configPath)) {
-      const dir = path.dirname(configPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.writeFileSync(configPath, '', 'utf8');
+      rclone.writeConfigFile(configPath, '');
       return '';
     }
     return fs.readFileSync(configPath, 'utf8');
@@ -664,12 +660,13 @@ ipcMain.handle('write-config-file', async (event, content) => {
     if (rclone.isConfigEncrypted()) {
       return { success: false, error: 'Your rclone.conf is encrypted. Edit it with rclone config so the passwords stay protected.' };
     }
-    const dir = path.dirname(configPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(configPath)) {
+      const bakPath = `${configPath}.bak`;
+      try {
+        rclone.writeConfigFile(bakPath, fs.readFileSync(configPath, 'utf8'));
+      } catch (e) {}
     }
-    if (fs.existsSync(configPath)) fs.copyFileSync(configPath, `${configPath}.bak`);
-    fs.writeFileSync(configPath, content, 'utf8');
+    rclone.writeConfigFile(configPath, content);
     await rebuildTrayMenu();
     return { success: true };
   } catch (e) {
