@@ -206,7 +206,13 @@ main.content { display: block; height: auto; overflow: visible; padding: 0; marg
 .nf-grid-head input { margin-left: auto; width: 240px; background: #222; border: 1px solid #444; color: #fff; padding: 8px 10px; border-radius: 3px; }
 .nf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .nf-chip { background: none; border: 1px solid #555; color: #ddd; border-radius: 16px; padding: 4px 14px; cursor: pointer; }
-.nf-chip:hover { border-color: #fff; }
+.nf-chip:hover, .nf-chip.active { border-color: #fff; color: #fff; }
+.nf-chip.active { background: rgba(255,255,255,.14); }
+.nf-search-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0 0 14px; }
+.nf-search-meta p { margin: 0; }
+.nf-search-meta > span.nf-muted { margin-left: auto; }
+.nf-link-btn { background: none; border: 0; color: #54b9c5; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+.nf-link-btn:hover { color: #8be0ea; }
 
 /* Downloads & library */
 .nf-bar { height: 4px; background: #404040; border-radius: 2px; overflow: hidden; }

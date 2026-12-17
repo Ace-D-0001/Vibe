@@ -32,6 +32,7 @@
       "!bin/**",
       "!dist/**",
       "!testHelper.js",
+      "!test/**",
       "!test_log.txt",
       "!test_out.txt",
       "!_backup*/**"

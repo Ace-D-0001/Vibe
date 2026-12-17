@@ -302,9 +302,8 @@
 
     const order = ['movies', 'series', 'games', 'software', 'mixed'];
     const sorted = [...shown].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
-    // Home shows a taste of each kind; the other tabs show everything they have
-    const taken = {};
-    const visible = name === 'home' ? sorted.filter((r) => (taken[r.category] = (taken[r.category] || 0) + 1) <= 4) : sorted;
+    // Show all available shelves on every tab including home
+    const visible = sorted;
     let lastCategory = '';
     visible.forEach((row) => {
       if (name === 'home' && row.category !== lastCategory) {
@@ -646,29 +645,90 @@
   // ---------- search ----------
   let searchTimer = null;
   let searchToken = 0;
-  function search(query) {
-    const q = query.trim().toLowerCase();
-    const token = ++searchToken;
-    const results = $('content-search');
-    if (q.length < 2) {
-      if (results.classList.contains('active')) showTab(page);
+  let searchCategoryOnly = false;
+  let indexStats = { totalTitles: 0, totalSources: 0, lastUpdated: null, crawling: false, progress: null };
+  let activeSearchMetaEl = null;
+  let lastSearchHadNoIndexHits = false;
+
+  function timeAgo(ts) {
+    if (!ts) return 'never';
+    const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (sec < 60) return 'just now';
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return `${hr}h ago`;
+    return `${Math.floor(hr / 24)}d ago`;
+  }
+
+  function fillIndexMeta(el) {
+    if (!el) return;
+    if (indexStats.crawling && indexStats.progress) {
+      const p = indexStats.progress;
+      const count = (p.indexedTitles || indexStats.totalTitles || 0).toLocaleString();
+      const where = p.currentSource ? ` • ${p.currentSource}` : '';
+      el.replaceChildren(`Indexing… ${count} titles from ${p.doneSources}/${p.totalSources} servers${where}`);
       return;
     }
-    document.querySelectorAll('.tab-content').forEach((c) => c.classList.toggle('active', c === results));
-    const holder = h('div', { class: 'nf-grid' });
-    const status = h('p', { class: 'nf-muted' }, 'Searching your servers…');
-    results.replaceChildren(h('h2', { class: 'nf-section' }, `Results for “${query.trim()}”`), status, holder);
-    const seen = new Set();
+    if (indexStats.totalTitles > 0) {
+      const rebuild = h('button', {
+        type: 'button',
+        class: 'nf-link-btn',
+        onclick: async () => {
+          indexStats = await ipcRenderer.invoke('index-rebuild');
+          fillIndexMeta(el);
+        }
+      }, 'Rebuild');
+      el.replaceChildren(
+        `Indexed ${indexStats.totalTitles.toLocaleString()} titles • updated ${timeAgo(indexStats.lastUpdated)} • `,
+        rebuild
+      );
+      return;
+    }
+    const build = h('button', {
+      type: 'button',
+      class: 'nf-link-btn',
+      onclick: async () => {
+        indexStats = await ipcRenderer.invoke('index-rebuild');
+        fillIndexMeta(el);
+      }
+    }, 'Build index');
+    el.replaceChildren('Search index is empty • ', build);
+  }
+
+  function updateSearchInputHint() {
+    const input = $('nf-search');
+    if (!input) return;
+    if (indexStats.crawling && indexStats.progress) {
+      const count = (indexStats.progress.indexedTitles || indexStats.totalTitles || 0).toLocaleString();
+      input.title = `Indexing… ${count} titles (${indexStats.progress.doneSources}/${indexStats.progress.totalSources} servers)`;
+    } else if (indexStats.totalTitles > 0) {
+      input.title = `${indexStats.totalTitles.toLocaleString()} titles indexed`;
+    } else {
+      input.title = '';
+    }
+  }
+
+  // Lightweight top-level fallback used only while the persistent index is empty or still building
+  function liveSearch(query, token, holder, status, existingUrls) {
+    const norm = (s) => String(s || '').toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const qNorm = norm(query);
+    const seen = new Set(existingUrls || []);
     let pending = rows.length;
-    const done = () => { status.textContent = seen.size ? '' : 'No matches.'; };
-    if (!pending) done();
+    const done = () => {
+      if (token !== searchToken) return;
+      status.textContent = seen.size
+        ? `Showing ${seen.size} live match${seen.size === 1 ? '' : 'es'} while index finishes building…`
+        : (indexStats.crawling ? 'No matches yet — still indexing your servers…' : 'No matches.');
+    };
+    if (!pending) { done(); return; }
     rows.forEach(async (row) => {
       const res = await loadSource(row);
       if (token !== searchToken) return;
-      if (res.success) {
+      if (res.success && Array.isArray(res.items)) {
         for (const item of res.items) {
-          if (seen.size >= 200) break;
-          if (!seen.has(item.url) && item.name.toLowerCase().includes(q)) {
+          if (seen.size >= 100) break;
+          if (!seen.has(item.url) && norm(item.name).includes(qNorm)) {
             seen.add(item.url);
             holder.append(card(item));
           }
@@ -676,6 +736,79 @@
       }
       if (--pending === 0) done();
     });
+  }
+
+  async function search(query) {
+    const trimmed = query.trim();
+    const token = ++searchToken;
+    const results = $('content-search');
+    if (trimmed.length < 2) {
+      activeSearchMetaEl = null;
+      if (results.classList.contains('active')) showTab(page);
+      return;
+    }
+    document.querySelectorAll('.tab-content').forEach((c) => c.classList.toggle('active', c === results));
+
+    const canFilterTab = PAGES.includes(page) && page !== 'home';
+    const activeCategory = (canFilterTab && searchCategoryOnly) ? page : 'all';
+
+    const metaEl = h('span', { class: 'nf-muted' });
+    activeSearchMetaEl = metaEl;
+    fillIndexMeta(metaEl);
+
+    const filterChips = canFilterTab && h('span', { class: 'nf-chips' },
+      h('button', {
+        type: 'button',
+        class: `nf-chip ${!searchCategoryOnly ? 'active' : ''}`,
+        onclick: () => { searchCategoryOnly = false; search($('nf-search').value); }
+      }, 'All'),
+      h('button', {
+        type: 'button',
+        class: `nf-chip ${searchCategoryOnly ? 'active' : ''}`,
+        onclick: () => { searchCategoryOnly = true; search($('nf-search').value); }
+      }, LABELS[page] || page)
+    );
+
+    const status = h('p', { class: 'nf-muted' }, 'Searching…');
+    const holder = h('div', { class: 'nf-grid' });
+    results.replaceChildren(
+      h('h2', { class: 'nf-section' }, `Results for “${trimmed}”`),
+      h('div', { class: 'nf-search-meta' }, status, filterChips, metaEl),
+      holder
+    );
+
+    const res = await ipcRenderer.invoke('search-index', {
+      query: trimmed,
+      category: activeCategory,
+      limit: 100
+    });
+    if (token !== searchToken) return;
+    if (res && res.stats) {
+      indexStats = res.stats;
+      fillIndexMeta(metaEl);
+      updateSearchInputHint();
+    }
+
+    const items = (res && res.items) || [];
+    const total = (res && res.total) || 0;
+
+    if (items.length > 0) {
+      lastSearchHadNoIndexHits = false;
+      status.textContent = total > items.length
+        ? `Showing top ${items.length} of ${total.toLocaleString()} matches`
+        : `Found ${total.toLocaleString()} match${total === 1 ? '' : 'es'}`;
+      holder.replaceChildren(...items.map((item, i) => card(item, i)));
+      return;
+    }
+
+    lastSearchHadNoIndexHits = true;
+    // Fall back to live top-level scan only when the index is empty or still actively crawling
+    if (indexStats.totalTitles === 0 || indexStats.crawling) {
+      status.textContent = 'Searching live servers…';
+      liveSearch(trimmed, token, holder, status, []);
+    } else {
+      status.textContent = 'No matches.';
+    }
   }
 
   // ---------- downloads & library ----------
@@ -809,7 +942,7 @@
     $('nf-setup-btn').addEventListener('click', runSetup);
     $('nf-search').addEventListener('input', (e) => {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => search(e.target.value), 350);
+      searchTimer = setTimeout(() => search(e.target.value), 150);
     });
     $('nf-overlay').addEventListener('click', (e) => { if (e.target.id === 'nf-overlay') closeOverlay(); });
     document.addEventListener('keydown', (e) => {
@@ -834,6 +967,21 @@
     ipcRenderer.on('downloads-changed', (event, jobs) => showJobs(jobs));
     ipcRenderer.on('library-changed', () => { if (page === 'library' && $('content-library').classList.contains('active')) renderLibrary(); });
     ipcRenderer.on('config-changed', () => { sourceCache.clear(); if (PAGES.includes(page) && !$('nf-search').value) renderPage(page); });
+    ipcRenderer.on('index-progress', (event, stats) => {
+      const prevTitles = indexStats.totalTitles;
+      indexStats = stats || indexStats;
+      updateSearchInputHint();
+      if (activeSearchMetaEl && activeSearchMetaEl.isConnected) fillIndexMeta(activeSearchMetaEl);
+      if (lastSearchHadNoIndexHits && indexStats.totalTitles > prevTitles && $('content-search').classList.contains('active') && $('nf-search').value.trim().length >= 2) {
+        search($('nf-search').value);
+      }
+    });
+    ipcRenderer.invoke('index-status').then((stats) => {
+      if (stats) {
+        indexStats = stats;
+        updateSearchInputHint();
+      }
+    });
 
     renderPage('home');
   });

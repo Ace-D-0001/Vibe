@@ -2287,8 +2287,8 @@ class RcloneHelper {
     const letterRx = /[\u2605\u2665\u2666]/;
     const letterDirs = dirs.filter(d => letterRx.test(d.name) && /—/.test(d.name));
     if (!options.noUnwrap && letterDirs.length > 0) {
-      const unwrapTargets = letterDirs.slice(0, 8);
-      const unwrapped = await Promise.all(unwrapTargets.map(y => this.fetchHttpDirectory(y.url, 7000)));
+      const unwrapTargets = letterDirs;
+      const unwrapped = await mapLimit(unwrapTargets, 8, y => this.fetchHttpDirectory(y.url, 7000));
       const combinedItems = [];
       for (const u of unwrapped) {
         if (!u.success) continue;

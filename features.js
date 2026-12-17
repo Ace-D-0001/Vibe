@@ -3,9 +3,13 @@ const fs = require('fs');
 const path = require('path');
 const { DownloadManager } = require('./installer');
 const { createMetadata } = require('./metadata');
-const { smartProbe, oneTapSetup, mapLimit, categorize } = require('./bdix');
+const { BDIX_FTP_CATALOG, smartProbe, oneTapSetup, mapLimit, categorize } = require('./bdix');
+const { SearchIndex } = require('./searchIndex');
+const { crawlSource } = require('./crawler');
 
 const isWeb = (u) => /^https?:\/\//i.test(String(u || ''));
+const STALE_INDEX_MS = 12 * 60 * 60 * 1000;
+const BDIX_URLS = new Set(BDIX_FTP_CATALOG.map((s) => String(s.url || '').replace(/\/+$/, '')));
 
 module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsFields, getRclone, getWindow, rclonePath, notify, onRemotesChanged }) {
   const send = (channel, data) => {
@@ -36,6 +40,132 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
     return manager;
   };
 
+  // ---------- search index & background crawler ----------
+  const isTestMode = process.argv.includes('--run-tests') || process.argv.includes('--capture-docs');
+  const index = new SearchIndex(path.join(app.getPath('userData'), 'index.json'));
+  index.load();
+
+  let activeCrawl = null;
+  let activeSignal = null;
+  let pendingFollowUp = false;
+
+  const getCrawlableRows = () => {
+    const rclone = getRclone();
+    if (!rclone) return [];
+    const allRows = rclone.getHomeRows();
+    if (rclone.getScanResults().length > 0) return allRows;
+    const customUrls = new Set(rclone.getCustomFtpServers().map((s) => String(s.url || '').replace(/\/+$/, '')));
+    return allRows.filter((r) => {
+      const key = String(r.url || '').replace(/\/+$/, '');
+      return r.source === 'My Saved Servers' || customUrls.has(key) || !BDIX_URLS.has(key);
+    });
+  };
+
+  const broadcastIndexStatus = () => send('index-progress', index.stats());
+
+  async function startCrawl({ force = false, manual = false } = {}) {
+    if (isTestMode && !manual) return index.stats();
+
+    if (activeCrawl) {
+      if (force && activeSignal) {
+        activeSignal.aborted = true;
+        try { await activeCrawl; } catch (e) {}
+      } else {
+        pendingFollowUp = true;
+        return index.stats();
+      }
+    }
+
+    const rows = getCrawlableRows();
+    const targets = force ? rows : rows.filter((r) => !index.isSourceFresh(r.url, STALE_INDEX_MS));
+    if (!targets.length) {
+      broadcastIndexStatus();
+      return index.stats();
+    }
+
+    const signal = { aborted: false };
+    activeSignal = signal;
+    index.crawling = true;
+
+    let doneSources = 0;
+    const liveBySource = new Map();
+    let lastEmit = 0;
+
+    const updateProgress = (currentSource = '', forceEmit = false) => {
+      let inFlight = 0;
+      for (const count of liveBySource.values()) inFlight += count;
+      index.progress = {
+        doneSources,
+        totalSources: targets.length,
+        indexedTitles: index.records.length + inFlight,
+        currentSource
+      };
+      const now = Date.now();
+      if (forceEmit || now - lastEmit >= 250) {
+        lastEmit = now;
+        broadcastIndexStatus();
+      }
+    };
+
+    updateProgress(targets[0].title || targets[0].source || '', true);
+
+    activeCrawl = (async () => {
+      try {
+        await mapLimit(targets, 2, async (row) => {
+          if (signal.aborted) return;
+          const label = row.title || row.source || row.url;
+          liveBySource.set(row.url, 0);
+          updateProgress(label);
+
+          const res = await crawlSource(getRclone(), row, {
+            concurrency: 4,
+            signal,
+            onProgress: ({ titles }) => {
+              if (signal.aborted) return;
+              liveBySource.set(row.url, titles);
+              updateProgress(label);
+            }
+          });
+
+          liveBySource.delete(row.url);
+          if (signal.aborted) return;
+
+          doneSources++;
+          if (res.success && (res.records.length > 0 || !index.sources[row.url])) {
+            index.replaceSource(row.url, res.records, { title: label });
+            index.save();
+          }
+          updateProgress(label, true);
+        });
+      } finally {
+        index.crawling = false;
+        index.progress = null;
+        activeCrawl = null;
+        activeSignal = null;
+        broadcastIndexStatus();
+        if (pendingFollowUp && !signal.aborted) {
+          pendingFollowUp = false;
+          startCrawl({ force: false });
+        }
+      }
+    })();
+
+    return index.stats();
+  }
+
+  ipcMain.handle('search-index', (event, { query, category, limit } = {}) => ({
+    ...index.search(query || '', { limit: limit || 100, category }),
+    stats: index.stats()
+  }));
+  ipcMain.handle('index-status', () => index.stats());
+  ipcMain.handle('index-rebuild', () => startCrawl({ force: true, manual: true }));
+
+  if (!isTestMode) {
+    app.whenReady().then(() => {
+      setTimeout(() => startCrawl({ force: false }), 1500);
+    });
+  }
+
   // ---------- discovery ----------
   let setupRunning = null;
   ipcMain.handle('one-tap-setup', () => {
@@ -43,6 +173,7 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
       setupRunning = oneTapSetup(getRclone(), (p) => send('setup-progress', p))
         .then((r) => {
           onRemotesChanged();
+          startCrawl({ force: false });
           return { success: true, total: r.total, online: r.online, ready: r.ready, added: r.added, existing: r.existing };
         })
         .catch((e) => ({ success: false, error: e.message }))
@@ -69,6 +200,7 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
     try {
       const res = await getRclone().addServerRemotes([server]);
       onRemotesChanged();
+      startCrawl({ force: false });
       return { success: true, name: res.added[0] || res.existing[0] };
     } catch (e) {
       return { success: false, error: e.message };
@@ -93,6 +225,7 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
         rclone.saveScanResults([...ready, ...scan.filter((s) => !known.has(s.url))]);
       }
       onRemotesChanged();
+      startCrawl({ force: false });
       return {
         success: true,
         added: added.added,
@@ -108,7 +241,17 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
   });
 
   // ---------- browsing ----------
-  ipcMain.handle('get-home-rows', () => ({ rows: getRclone().getHomeRows(), scanned: getRclone().getScanResults().length > 0 }));
+  ipcMain.handle('get-home-rows', () => {
+    const rows = getRclone().getHomeRows();
+    const scanned = getRclone().getScanResults().length > 0;
+    if (!isTestMode && !index.crawling) {
+      const crawlable = getCrawlableRows();
+      if (crawlable.some((r) => !index.isSourceFresh(r.url, STALE_INDEX_MS))) {
+        setTimeout(() => startCrawl({ force: false }), 500);
+      }
+    }
+    return { rows, scanned };
+  });
 
   ipcMain.handle('browse-catalog-source', async (event, { url, options }) => {
     if (!isWeb(url)) return { success: false, error: 'Unsupported address.' };
@@ -172,5 +315,8 @@ module.exports = function registerFeatures({ app, ipcMain, shell, dialog, PrefsF
   });
   ipcMain.handle('library-remove', (event, { id, deleteFiles }) => downloads().remove(id, { deleteFiles }));
 
-  app.on('will-quit', () => manager && manager.shutdown());
+  app.on('will-quit', () => {
+    if (activeSignal) activeSignal.aborted = true;
+    manager && manager.shutdown();
+  });
 };
